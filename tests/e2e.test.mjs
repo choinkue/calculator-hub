@@ -20,6 +20,11 @@ mkdirSync(SHOTS, { recursive: true });
 const calcs = JSON.parse(readFileSync(join(ROOT, 'data/calculators.json'), 'utf8'));
 const IDS = calcs.map((c) => c.id);
 const LIVE = calcs.filter((c) => c.widget.status === 'live');
+const LIFE = calcs.filter((c) => c.category === 'life');
+/** 자체 정적 자산(local) 위젯은 허브에서는 상대 경로, 독립 페이지에서는 ../ 경로가 iframe src */
+const expectedSrc = (c, mode) => (c.widget.local ? (mode === 'page' ? '../' : '') + c.widget.path : c.widget.url);
+/** 외부 위젯은 모킹 스텁(#stub), 자체 위젯은 실제 문서(.tw)가 로드되길 기다린다 */
+const waitFrameDoc = async (c, locator) => (await (await locator.elementHandle()).contentFrame()).waitForSelector(c.widget.local ? '.tw' : '#stub');
 const BLOG_HOSTS = new Set(['invest-join.tistory.com', 'health-liver.tistory.com']);
 const BANNED = /쿠팡|제휴|파트너스|대가성|affiliate|sponsored|표시광고법/i;
 
@@ -67,24 +72,29 @@ console.log('\n[허브 홈 · 카테고리 탭]');
   const page = await newPage();
   await page.goto(`${BASE}/`);
 
-  await test('홈: h1·카드 6개·탭 3개(전체6/투자3/건강3), 계산기 뷰는 숨김', async () => {
+  await test('홈: h1·카드 10개·탭 4개(전체10/투자3/건강3/실생활4), 계산기 뷰는 숨김', async () => {
     assert.match(await page.locator('h1').innerText(), /돈과 건강의 숫자/);
-    assert.equal(await page.locator('#grid > li:visible').count(), 6);
+    assert.equal(await page.locator('#grid > li:visible').count(), 10);
     const tabs = await page.locator('[role=tab]').allInnerTexts();
-    assert.deepEqual(tabs.map((t) => t.replace(/\s+/g, ' ').trim()), ['전체 6', '투자·절세 3', '건강·의료비 3']);
+    assert.deepEqual(tabs.map((t) => t.replace(/\s+/g, ' ').trim()), ['전체 10', '투자·절세 3', '건강·의료비 3', '실생활 도구 4']);
     assert.equal(await visible(page, '#calc-view'), false);
     assert.equal(await page.locator('[role=tab][aria-selected=true]').count(), 1);
   });
 
-  await test('탭 전환: 투자·절세 3종 / 건강·의료비 3종 / 전체 6종 필터링', async () => {
+  await test('탭 전환: 투자·절세 3종 / 건강·의료비 3종 / 실생활 도구 4종 / 전체 10종 필터링', async () => {
     await page.click('#tab-invest');
     assert.deepEqual(await page.locator('#grid > li:visible').evaluateAll((l) => l.map((x) => x.dataset.cat)), ['invest', 'invest', 'invest']);
     assert.equal(await page.getAttribute('#tab-invest', 'aria-selected'), 'true');
     assert.equal(await page.getAttribute('#tab-all', 'aria-selected'), 'false');
     await page.click('#tab-health');
     assert.deepEqual(await page.locator('#grid > li:visible [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['health-checkup', 'medical-cost', 'hira-price']);
+    await page.click('#tab-life');
+    assert.deepEqual(await page.locator('#grid > li:visible [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['salary', 'text-counter', 'image-tools', 'loan']);
+    assert.deepEqual(await page.locator('#grid > li:visible').evaluateAll((l) => l.map((x) => x.dataset.cat)), ['life', 'life', 'life', 'life']);
+    assert.equal(await page.getAttribute('#tab-life', 'aria-selected'), 'true');
+    assert.equal(await page.getAttribute('#grid', 'aria-labelledby'), 'tab-life');
     await page.click('#tab-all');
-    assert.equal(await page.locator('#grid > li:visible').count(), 6);
+    assert.equal(await page.locator('#grid > li:visible').count(), 10);
   });
 
   await test('탭 키보드 조작: →/←/Home/End, roving tabindex', async () => {
@@ -94,11 +104,11 @@ console.log('\n[허브 홈 · 카테고리 탭]');
     assert.equal(await page.getAttribute('#tab-invest', 'aria-selected'), 'true');
     assert.equal(await page.getAttribute('#tab-all', 'tabindex'), '-1');
     await page.keyboard.press('End');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-health');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-life');
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-all');
     await page.keyboard.press('ArrowLeft');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-health');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-life');
     await page.keyboard.press('Home');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-all');
   });
@@ -135,12 +145,12 @@ for (const c of calcs) {
     if (c.widget.status === 'live') {
       const f = page.locator(`#panel-${c.id} iframe.frame`);
       await f.waitFor({ state: 'visible' });
-      assert.equal(await f.getAttribute('src'), c.widget.url);
+      assert.equal(await f.getAttribute('src'), expectedSrc(c, 'hub'));
       assert.equal(await f.getAttribute('title'), c.fullTitle);
       assert.equal(await visible(page, `#panel-${c.id} .open-new`), true);
-      assert.equal(await page.getAttribute(`#panel-${c.id} .open-new`, 'href'), c.widget.url);
-      // 실제로 위젯 문서가 로드되었는지(모킹 스텁 도달)
-      await f.contentFrame().locator('#stub').waitFor();
+      assert.equal(await page.getAttribute(`#panel-${c.id} .open-new`, 'href'), expectedSrc(c, 'hub'));
+      // 실제로 위젯 문서가 로드되었는지(외부: 모킹 스텁 도달, 자체: 실제 위젯 문서)
+      await f.contentFrame().locator(c.widget.local ? '.tw' : '#stub').waitFor();
     } else {
       assert.equal(await page.locator(`#panel-${c.id} iframe`).count(), 0);
       assert.equal(await visible(page, `#panel-${c.id} [data-fallback]`), true);
@@ -296,7 +306,8 @@ console.log('\n[FAQ 아코디언 · 면책 · 계산 방식]');
       // 면책·계산 방식
       const disc = page.locator(`#panel-${c.id} .disclaimer`);
       assert.equal(await disc.isVisible(), true);
-      assert.match(await disc.innerText(), c.category === 'health' ? /의학적 진단.*119/s : /투자·세무 자문이 아닙니다/);
+      const kind = c.disclaimerKind || (c.category === 'health' ? 'health' : 'finance');
+      assert.match(await disc.innerText(), { health: /의학적 진단.*119/s, finance: /투자·세무 자문이 아닙니다/, general: /서버로 전송되지 않습니다/ }[kind]);
       assert.equal(await page.locator(`#panel-${c.id} .how li`).count() >= c.formula.length + c.questions.length, true);
     });
   }
@@ -402,8 +413,8 @@ console.log('\n[독립 계산기 페이지 (SEO 랜딩)]');
       assert.equal(await page.getAttribute(`.switcher [data-sw=${c.id}]`, 'aria-current'), 'page');
       if (c.widget.status === 'live') {
         const f = page.locator('iframe.frame');
-        assert.equal(await f.getAttribute('src'), c.widget.url);
-        await (await (await f.elementHandle()).contentFrame()).waitForSelector('#stub');
+        assert.equal(await f.getAttribute('src'), expectedSrc(c, 'page'));
+        await waitFrameDoc(c, f);
       } else {
         assert.equal(await page.locator('iframe').count(), 0);
         assert.equal(await page.locator('[data-fallback]').isVisible(), true);
@@ -447,7 +458,7 @@ console.log('\n[JavaScript 비활성 (크롤러·접근성 폴백)]');
   await test('JS 없이도 홈 콘텐츠·카드·FAQ 가 보이고 카드는 실제 페이지로 이동', async () => {
     await page.goto(`${BASE}/`);
     assert.equal(await page.locator('h1').isVisible(), true);
-    assert.equal(await page.locator('#grid > li:visible').count(), 6);
+    assert.equal(await page.locator('#grid > li:visible').count(), 10);
     assert.equal(await visible(page, '[role=tablist]'), false, '탭은 JS 전용이라 숨김');
     assert.equal(await page.locator('#home-view .faq details:visible').count(), 4);
     await page.click('[data-card=health-checkup]');
@@ -461,7 +472,7 @@ console.log('\n[JavaScript 비활성 (크롤러·접근성 폴백)]');
 /* ------------------------------------------------------------------ */
 console.log('\n[반응형 · 모바일 퍼스트 (320 / 375 / 768 / 1280)]');
 for (const width of [320, 375, 768, 1280]) {
-  await test(`${width}px: 홈·계산기 6종 모두 가로 스크롤 없음, 텍스트 잘림 없음`, async () => {
+  await test(`${width}px: 홈·계산기 10종 모두 가로 스크롤 없음, 텍스트 잘림 없음`, async () => {
     const { context, newPage } = await newCtx({ width, height: 800 });
     const page = await newPage();
     for (const hash of ['', ...IDS.map((i) => `#${i}`)]) {
@@ -526,7 +537,394 @@ await test('스크린샷 저장(육안 확인용): 모바일/데스크톱 홈·�
 });
 
 /* ------------------------------------------------------------------ */
+// 신규 "실생활 도구" 4종 — 자체 정적 위젯(이 저장소 자산). 외부 모킹 없이 실제 위젯 문서를 로드한다.
+const WIDGET = (id) => `${BASE}/${calcs.find((c) => c.id === id).widget.path}`;
+const txt = async (page, sel) => (await page.locator(sel).innerText()).replace(/\s+/g, ' ').trim();
+
+console.log('\n[실생활 도구 · 허브 연동 (카드→해시→iframe→입력→결과)]');
+{
+  const { context, newPage, errors } = await newCtx();
+  const page = await newPage();
+  await test('실생활 도구 탭 → 카드 클릭 → #salary 라우팅 → 자체 iframe 에서 입력하면 결과가 바뀜', async () => {
+    await page.goto(`${BASE}/`);
+    await page.click('#tab-life');
+    await page.click('[data-card=salary]');
+    await page.waitForSelector('#panel-salary:not([hidden])');
+    assert.equal(new URL(page.url()).hash, '#salary');
+    const fl = page.frameLocator('#panel-salary iframe.frame');
+    await fl.locator('#o-net').waitFor();
+    assert.equal((await fl.locator('#o-net').innerText()).trim(), '2,944,853원');
+    await fl.locator('#amount').fill('5000');
+    assert.equal((await fl.locator('#o-net').innerText()).trim(), '3,573,716원');
+  });
+  await test('자체 위젯은 동일 오리진이라 iframe 높이가 내용에 맞춰짐(고정 높이 폴백 아님)', async () => {
+    for (const id of ['text-counter', 'loan']) {
+      await page.goto(`${BASE}/#${id}`);
+      const f = page.locator(`#panel-${id} iframe.frame`);
+      await waitFrameDoc({ widget: { local: true } }, f);
+      await page.waitForFunction((i) => document.querySelector(`#panel-${i} iframe`).getAttribute('scrolling') === 'no', id);
+      assert.equal(await f.evaluate((e) => e.classList.contains('fixed')), false);
+      const [h, ch] = await Promise.all([f.evaluate((e) => Math.round(e.getBoundingClientRect().height)), f.evaluate((e) => e.contentDocument.body.getBoundingClientRect().height)]);
+      assert.ok(Math.abs(h - ch) < 40, `${id}: iframe ${h} vs 내용 ${ch}`);
+    }
+  });
+  await test('독립 페이지 /salary/ 등 4종: h1·정적 FAQ·기준일·자체 iframe 이 동작', async () => {
+    for (const c of LIFE) {
+      await page.goto(`${BASE}/${c.id}/`);
+      assert.equal((await page.locator('h1').innerText()).trim(), c.title);
+      assert.equal(await page.locator('.faq details:visible').count(), c.faq.length);
+      assert.match(await txt(page, '.how .asof'), /2026년/);
+      const f = page.locator('iframe.frame');
+      assert.equal(await f.getAttribute('src'), `../${c.widget.path}`);
+      await f.contentFrame().locator('.tw').waitFor();
+    }
+  });
+  await test('허브/독립 페이지 진입 시 위젯 로드 404·콘솔 오류 없음', async () => { assert.deepEqual(errors.filter((e) => !/404|Failed to load resource/.test(e)), []); });
+  await context.close();
+}
+
+console.log('\n[연봉 실수령액·퇴직금 위젯]');
+{
+  const { context, newPage, errors } = await newCtx({ width: 390 });
+  const page = await newPage();
+  await page.goto(WIDGET('salary'));
+  await test('연봉 4,000만원·1인 → 월 2,944,853원, 연 35,338,236원, 공제 표(4대보험·소득세·지방소득세)', async () => {
+    assert.equal(await txt(page, '#o-net'), '2,944,853원');
+    assert.equal(await txt(page, '#o-net-y'), '35,338,236원');
+    const row = (k) => page.locator(`#t-net tr[data-k=${k}] [data-m]`).innerText();
+    assert.equal(await row('nps'), '148,810'); assert.equal(await row('health'), '112,640'); assert.equal(await row('ltc'), '14,800');
+    assert.equal(await row('ei'), '28,190'); assert.equal(await row('tax'), '76,400'); assert.equal(await row('local'), '7,640');
+    assert.equal(await row('meal'), '200,000'); assert.equal(await row('sum'), '388,480'); assert.equal(await row('net'), '2,944,853');
+    assert.equal(await page.locator('#t-net tr[data-k=net] [data-y]').innerText(), '35,338,236');
+  });
+  await test('월급 기준·부양가족·자녀·식대 토글이 결과에 반영됨 (월급 300만원 → 2,681,230원)', async () => {
+    await page.check('input[name=unit][value=monthly]');
+    await page.fill('#amount', '300');
+    assert.equal(await txt(page, '#amount-lbl'), '월급 (만원, 세전)');
+    assert.equal(await txt(page, '#o-net'), '2,681,230원');
+    await page.uncheck('#meal');
+    const noMeal = Number((await txt(page, '#o-net')).replace(/[^\d]/g, ''));
+    assert.ok(noMeal < 2681230);
+    await page.check('#meal');
+    await page.fill('#family', '3'); await page.fill('#children', '1');
+    const withKids = Number((await txt(page, '#o-net')).replace(/[^\d]/g, ''));
+    assert.ok(withKids > 2681230, `부양가족·자녀 공제로 실수령 증가 ${withKids}`);
+  });
+  await test('연봉 1억·가족 3·자녀 2 → 6,771,283원 / 연봉 5,000만·가족 3·자녀 1 → 3,686,916원', async () => {
+    await page.check('input[name=unit][value=annual]');
+    await page.fill('#family', '3'); await page.fill('#children', '2'); await page.fill('#amount', '10000');
+    assert.equal(await txt(page, '#o-net'), '6,771,283원');
+    await page.fill('#children', '1'); await page.fill('#amount', '5000');
+    assert.equal(await txt(page, '#o-net'), '3,686,916원');
+  });
+  await test('잘못된 입력(가족 0명·자녀>가족)은 오류 문구를 보이고 결과를 숨김', async () => {
+    await page.fill('#family', '0');
+    assert.match(await txt(page, '#err-net'), /가족 수/);
+    assert.equal(await visible(page, '#res-net'), false);
+    await page.fill('#family', '2'); await page.fill('#children', '2');
+    assert.match(await txt(page, '#err-net'), /자녀/);
+    await page.fill('#family', '1'); await page.fill('#children', '0');
+    assert.equal(await txt(page, '#err-net'), '');
+    assert.equal(await visible(page, '#res-net'), true);
+  });
+  await test('퇴직금 탭: 월 300만원·2020-01-01~2025-12-31 → 17,624,776원, 재직 2,192일, 퇴직소득세 참고표', async () => {
+    await page.check('input[name=mode][value=sev]');
+    assert.equal(await visible(page, '#sec-sev'), true);
+    assert.equal(await visible(page, '#sec-net'), false);
+    assert.equal(await txt(page, '#v-pay'), '17,624,776원');
+    assert.equal(await txt(page, '#v-days'), '2,192일');
+    assert.equal(await txt(page, '#v-avg'), '97,826원');
+    assert.match(await txt(page, '#v-elig'), /1년 이상.*92일/);
+    assert.match(await txt(page, '#t-sev'), /퇴직소득세\(추정\) 158,994원/);
+  });
+  await test('퇴직금: 1년 미만이면 대상 아님 안내, 퇴사일<입사일이면 오류', async () => {
+    await page.fill('#s-start', '2025-07-01'); await page.fill('#s-end', '2025-12-31');
+    assert.match(await txt(page, '#v-elig'), /365일 미만.*아니에요/);
+    await page.fill('#s-end', '2025-06-01');
+    assert.match(await txt(page, '#err-sev'), /이후/);
+    assert.equal(await visible(page, '#res-sev'), false);
+    await page.fill('#s-start', '2023-04-01'); await page.fill('#s-end', '2024-03-31');
+    await page.fill('#s-bonus', '600'); await page.fill('#s-leave', '120');
+    assert.equal(await txt(page, '#v-days'), '366일');
+    assert.match(await txt(page, '#v-elig'), /91일/);
+  });
+  await test('연봉 위젯에서 콘솔/페이지 오류 없음', async () => { assert.deepEqual(errors, []); });
+  await context.close();
+}
+
+console.log('\n[글자수·바이트·원고지 위젯]');
+{
+  const { context, newPage, errors } = await newCtx({ width: 390 });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  const page = await newPage();
+  await page.goto(WIDGET('text-counter'));
+  const stat = (k) => page.locator(`#s-${k}`).innerText();
+  await test('초기 0, 입력하면 실시간으로 글자수·단어·줄·UTF-8·EUC-KR·원고지 갱신', async () => {
+    assert.equal(await stat('with'), '0');
+    await page.fill('#text', '안녕하세요 Hello\n세상😀');
+    assert.deepEqual([await stat('with'), await stat('no'), await stat('words'), await stat('lines'), await stat('utf8'), await stat('euckr'), await stat('ms')], ['15', '13', '3', '2', '32', '22', '1']);
+    assert.match(await txt(page, '#unsupported'), /1개/);
+    await page.type('#text', '!');
+    assert.equal(await stat('with'), '16');
+  });
+  await test('원고지: 공백 포함 200자 → 1매, 201자 → 2매, 450자 → 3매', async () => {
+    await page.fill('#text', '가'.repeat(200)); assert.equal(await stat('ms'), '1');
+    await page.fill('#text', '가'.repeat(201)); assert.equal(await stat('ms'), '2');
+    await page.fill('#text', '가'.repeat(450)); assert.equal(await stat('ms'), '3');
+    assert.equal(await stat('euckr'), '900'); assert.equal(await stat('utf8'), '1,350');
+    assert.equal(await page.locator('#unsupported').isVisible(), false);
+  });
+  await test('줄바꿈 2자 옵션과 목표 글자수(남은/초과) 표시', async () => {
+    await page.fill('#text', 'a\nb\nc');
+    assert.equal(await stat('with'), '5');
+    await page.check('#crlf');
+    assert.equal(await stat('with'), '7'); assert.equal(await stat('utf8'), '7');
+    await page.uncheck('#crlf');
+    await page.click('[data-goal="500"]');
+    assert.equal(await page.inputValue('#goal'), '500');
+    assert.match(await txt(page, '#goal-msg'), /495자 남았어요/);
+    await page.fill('#goal', '3');
+    assert.match(await txt(page, '#goal-msg'), /2자 초과/);
+    assert.equal(await page.locator('#bar').evaluate((e) => e.classList.contains('over')), true);
+  });
+  await test('복사 버튼은 클립보드에 텍스트를 넣고, 지우기 버튼은 모두 0 으로 되돌림', async () => {
+    await page.fill('#text', '복사할 글입니다');
+    await page.click('#copy');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '복사할 글입니다');
+    assert.match(await txt(page, '#msg'), /복사했어요/);
+    await page.click('#clear');
+    assert.equal(await page.inputValue('#text'), '');
+    assert.deepEqual([await stat('with'), await stat('no'), await stat('words'), await stat('lines'), await stat('utf8'), await stat('euckr'), await stat('ms')], ['0', '0', '0', '0', '0', '0', '0']);
+  });
+  await test('자소서·티스토리·공모전 안내 문구가 화면에 있음', async () => {
+    const t = await txt(page, 'body');
+    for (const k of ['자기소개서', '티스토리', '공모전', '200자 원고지']) assert.ok(t.includes(k), k);
+  });
+  await test('글자수 위젯에서 콘솔/페이지 오류 없음', async () => { assert.deepEqual(errors, []); });
+  await context.close();
+}
+
+console.log('\n[이미지 압축·리사이즈·WebP 위젯]');
+{
+  const { context, newPage, errors } = await newCtx({ width: 390 });
+  const page = await newPage();
+  const externalReqs = [];
+  page.on('request', (r) => { const u = new URL(r.url()); if (u.host !== new URL(BASE).host && !/^(data|blob):/.test(r.url())) externalReqs.push(r.url()); });
+  await page.goto(WIDGET('image-tools'));
+  // 노이즈가 섞인 테스트 이미지를 브라우저 Canvas 로 만들어 파일로 주입(결정적 의사난수)
+  const make = (w, h, type, q, name) => page.evaluate(async ([w, h, type, q, name]) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); const img = g.createImageData(w, h);
+    let s = 12345;
+    for (let i = 0; i < img.data.length; i += 4) { s = (s * 1664525 + 1013904223) >>> 0; img.data[i] = (i / 4 % w) % 256 ^ (s >>> 24) & 63; img.data[i + 1] = (s >>> 16) & 255; img.data[i + 2] = (s >>> 8) & 255; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, type, q));
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = ''; for (const b of buf) bin += String.fromCharCode(b);
+    return { name, mimeType: type, b64: btoa(bin) };
+  }, [w, h, type, q, name]);
+  const toFile = (o) => ({ name: o.name, mimeType: o.mimeType, buffer: Buffer.from(o.b64, 'base64') });
+  const jpg = toFile(await make(1000, 800, 'image/jpeg', 1, 'photo.jpg'));
+  const png = toFile(await make(600, 400, 'image/png', undefined, 'shot.png'));
+  const bytesOf = async (sel) => Number((await page.locator(sel).innerText()).match(/결과 ([\d.]+) (B|KB|MB)/).slice(1).reduce((n, v, i, a) => (i === 0 ? parseFloat(v) * { B: 1, KB: 1024, MB: 1048576 }[a[1]] : n), 0));
+
+  await test('여러 장 선택 → WebP(0.8) 기본 변환, 원본 대비 용량·감소율·미리보기 표시', async () => {
+    assert.equal(await visible(page, '#out'), false);
+    await page.setInputFiles('#file', [jpg, png]);
+    await page.waitForSelector('.item [data-k=cut]');
+    await page.waitForFunction(() => document.querySelectorAll('.item [data-k=cut]').length === 2);
+    assert.equal(await page.locator('.item').count(), 2);
+    assert.equal(await txt(page, '#t-count'), '2');
+    const first = page.locator('.item').first();
+    assert.match(await first.innerText(), /원본 .*1000×800px/);
+    assert.match(await first.innerText(), /결과 .*1000×800px/);
+    assert.match(await first.locator('[data-k=cut]').innerText(), /^[−+]\d+(\.\d)?%$/);
+    assert.equal(await first.locator('img').evaluate((i) => i.complete && i.naturalWidth > 0), true, '결과 미리보기 이미지');
+    assert.match(await txt(page, '#t-cut'), /^[−+]\d+(\.\d)?%$/);
+    assert.equal(await visible(page, '#zip'), true);
+  });
+  await test('WebP 결과는 원본 JPEG(품질 1.0)보다 작고 실제 image/webp 로 인코딩됨', async () => {
+    const out = await bytesOf('.item >> nth=0 >> [data-k=out]');
+    assert.ok(out < jpg.buffer.length, `webp ${out} < jpeg ${jpg.buffer.length}`);
+    const type = await page.evaluate(async () => { const r = await fetch(document.querySelector('.item img').src); return (await r.blob()).type; });
+    assert.equal(type, 'image/webp');
+  });
+  await test('품질 슬라이더(0.1~1.0): 낮출수록 용량 감소, PNG 선택 시 슬라이더 비활성', async () => {
+    assert.equal(await page.getAttribute('#quality', 'min'), '0.1'); assert.equal(await page.getAttribute('#quality', 'max'), '1');
+    const setQ = (v) => page.evaluate((v) => { const q = document.querySelector('#quality'); q.value = v; q.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+    await page.check('input[name=fmt][value=jpeg]');
+    await setQ('0.9'); await page.waitForTimeout(500);
+    await page.waitForFunction(() => /−|\+/.test(document.querySelector('.item [data-k=cut]')?.textContent || ''));
+    const hi = await bytesOf('.item >> nth=0 >> [data-k=out]');
+    await setQ('0.2'); await page.waitForTimeout(700);
+    assert.equal(await txt(page, '#q-val'), '0.20');
+    await page.waitForFunction((hi) => { const m = document.querySelector('.item [data-k=out]').textContent.match(/결과 ([\d.]+) (B|KB|MB)/); return m && parseFloat(m[1]) * { B: 1, KB: 1024, MB: 1048576 }[m[2]] < hi; }, hi);
+    const lo = await bytesOf('.item >> nth=0 >> [data-k=out]');
+    assert.ok(lo < hi, `q0.2 ${lo} < q0.9 ${hi}`);
+    await page.check('input[name=fmt][value=png]');
+    assert.equal(await page.locator('#quality').isDisabled(), true);
+    await page.check('input[name=fmt][value=jpeg]');
+    assert.equal(await page.locator('#quality').isDisabled(), false);
+  });
+  await test('최대 너비/높이 리사이즈: 1000×800 → 너비 500 이면 500×400, 높이 300 이면 375×300, 확대 없음', async () => {
+    await page.fill('#maxw', '500');
+    await page.waitForFunction(() => /500×400px/.test(document.querySelector('.item [data-k=out]').textContent));
+    await page.fill('#maxw', ''); await page.fill('#maxh', '300');
+    await page.waitForFunction(() => /375×300px/.test(document.querySelector('.item [data-k=out]').textContent));
+    await page.fill('#maxh', ''); await page.fill('#maxw', '5000');
+    await page.waitForFunction(() => /1000×800px/.test(document.querySelector('.item [data-k=out]').textContent));
+    await page.fill('#maxw', '500');
+    await page.waitForFunction(() => /500×400px/.test(document.querySelector('.item [data-k=out]').textContent) && /400×267px|600×400px|500×333px/.test(document.querySelectorAll('.item [data-k=out]')[1].textContent));
+  });
+  await test('단일 다운로드: 파일명 photo-min.jpg, 일괄 다운로드: images-min.zip 에 2개 파일', async () => {
+    const [d1] = await Promise.all([page.waitForEvent('download'), page.locator('.item >> nth=0 >> [data-dl]').click()]);
+    assert.equal(d1.suggestedFilename(), 'photo-min.jpg');
+    const p1 = await d1.path();
+    const head = (await import('node:fs')).readFileSync(p1).subarray(0, 3);
+    assert.deepEqual([...head], [0xff, 0xd8, 0xff], 'JPEG 시그니처');
+    const [d2] = await Promise.all([page.waitForEvent('download'), page.click('#zip')]);
+    assert.equal(d2.suggestedFilename(), 'images-min.zip');
+    const z = (await import('node:fs')).readFileSync(await d2.path());
+    assert.equal(z.readUInt32LE(0), 0x04034b50);
+    assert.equal(z.readUInt16LE(z.length - 22 + 10), 2);
+    const s = z.toString('latin1');
+    assert.ok(s.includes('photo-min.jpg') && s.includes('shot-min.jpg'));
+  });
+  await test('드래그&드롭으로 이미지 추가, 이미지가 아닌 파일은 제외 안내, 삭제·모두 지우기', async () => {
+    const before = await page.locator('.item').count();
+    await page.evaluate(async () => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; c.getContext('2d').fillRect(0, 0, 64, 64);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], 'dropped.png', { type: 'image/png' }));
+      dt.items.add(new File(['x'], 'note.txt', { type: 'text/plain' }));
+      document.querySelector('#drop').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    });
+    await page.waitForFunction((n) => document.querySelectorAll('.item').length === n + 1 && document.querySelectorAll('.item [data-k=cut]').length === n + 1, before);
+    assert.match(await txt(page, '#err'), /이미지가 아닌 파일은 제외/);
+    assert.match(await txt(page, '.item >> nth=2'), /dropped\.png/);
+    await page.locator('.item >> nth=2 >> [data-rm]').click();
+    assert.equal(await page.locator('.item').count(), before);
+    await page.click('#clear');
+    assert.equal(await page.locator('.item').count(), 0);
+    assert.equal(await visible(page, '#out'), false);
+  });
+  await test('서버 업로드 없음: 변환 중 외부 네트워크 요청이 발생하지 않음, 외부 CDN 미사용', async () => {
+    assert.deepEqual(externalReqs, []);
+  });
+  await test('이미지 위젯에서 콘솔/페이지 오류 없음', async () => { assert.deepEqual(errors, []); });
+  await context.close();
+}
+
+console.log('\n[대출 이자·월 상환액 위젯]');
+{
+  const { context, newPage, errors } = await newCtx({ width: 390 });
+  const page = await newPage();
+  await page.goto(WIDGET('loan'));
+  const cell = (m, k) => page.locator(`#cmp tr[data-method=${m}] [data-k=${k}]`).innerText();
+  await test('1억원·4.5%·30년 → 3방식 비교표(월 상환액·총 이자·총 상환액·첫달/마지막달)', async () => {
+    assert.equal(await page.locator('#cmp tbody tr').count(), 3);
+    assert.deepEqual([await cell('equal', 'first'), await cell('equal', 'last'), await cell('equal', 'interest'), await cell('equal', 'total')], ['506,685원', '506,569원', '82,406,484원', '182,406,484원']);
+    assert.deepEqual([await cell('principal', 'first'), await cell('principal', 'last'), await cell('principal', 'interest')], ['652,777원', '279,099원', '67,687,511원']);
+    assert.deepEqual([await cell('bullet', 'first'), await cell('bullet', 'last'), await cell('bullet', 'interest'), await cell('bullet', 'total')], ['375,000원', '100,375,000원', '135,000,000원', '235,000,000원']);
+    assert.equal(await page.locator('#cmp tr.best').getAttribute('data-method'), 'principal');
+    assert.match(await txt(page, '#principal-hint'), /1억원/);
+  });
+  await test('기간 단위를 개월로, 1억원·4%·12개월 → 8,514,990원 / 2,179,881원', async () => {
+    await page.check('input[name=unit][value=months]');
+    await page.fill('#term', '12'); await page.fill('#rate', '4');
+    assert.deepEqual([await cell('equal', 'first'), await cell('equal', 'interest')], ['8,514,990원', '2,179,881원']);
+    assert.deepEqual([await cell('principal', 'first'), await cell('principal', 'last'), await cell('principal', 'interest')], ['8,666,666원', '8,361,114원', '2,166,661원']);
+    assert.deepEqual([await cell('bullet', 'first'), await cell('bullet', 'interest')], ['333,333원', '3,999,996원']);
+  });
+  await test('월별 스케줄은 접혀 있다가 펼치면 12회+합계, 방식 선택에 따라 바뀜, 그래프(SVG) 표시', async () => {
+    assert.equal(await page.locator('#sched-fold').evaluate((d) => d.open), false);
+    assert.equal(await visible(page, '#schedule'), false);
+    await page.locator('#sched-fold summary').click();
+    assert.equal(await page.locator('#schedule tbody tr').count(), 13);
+    assert.match(await txt(page, '#schedule tbody tr >> nth=0'), /^1회 8,514,990 /);
+    assert.match(await txt(page, '#schedule tbody tr.sum'), /합계 102,179,881 100,000,000 2,179,881/);
+    assert.equal(await txt(page, '#schedule tbody tr >> nth=11'), '12회 8,514,991 8,486,702 28,289 0', '마지막 회차 잔액 0원');
+    await page.check('input[name=method][value=principal]');
+    assert.match(await txt(page, '#schedule tbody tr >> nth=0'), /^1회 8,666,666 /);
+    assert.match(await txt(page, '#sel-title'), /원금균등.*12회/);
+    assert.ok(await page.locator('#chart-month svg rect').count() >= 24);
+    assert.equal(await page.locator('#chart-cmp svg').count(), 1);
+    await page.check('input[name=method][value=bullet]');
+    assert.match(await txt(page, '#schedule tbody tr >> nth=11'), /^12회 100,333,333 100,000,000 333,333 0$/);
+  });
+  await test('잘못된 입력(원금 0·금리 101%·기간 0)은 오류 문구 + 결과 숨김, 금리 0% 정상', async () => {
+    await page.fill('#principal', '0');
+    assert.match(await txt(page, '#err'), /원금/); assert.equal(await visible(page, '#result'), false);
+    await page.fill('#principal', '120'); await page.fill('#rate', '101');
+    assert.match(await txt(page, '#err'), /금리/);
+    await page.fill('#rate', '0'); await page.fill('#term', '0');
+    assert.match(await txt(page, '#err'), /기간/);
+    await page.fill('#term', '12');
+    assert.equal(await txt(page, '#err'), '');
+    assert.equal(await cell('equal', 'first'), '100,000원'); assert.equal(await cell('equal', 'interest'), '0원');
+  });
+  await test('대출 위젯에서 콘솔/페이지 오류 없음', async () => { assert.deepEqual(errors, []); });
+  await context.close();
+}
+
+console.log('\n[실생활 도구 · 모바일 320px 레이아웃]');
+for (const c of LIFE) {
+  await test(`${c.id}: 320px 허브(iframe 포함)·독립 페이지·위젯 단독 모두 가로 스크롤 없음, 입력창·버튼 터치 타깃 ≥ 44px`, async () => {
+    const { context, newPage } = await newCtx({ width: 320, height: 800 });
+    const page = await newPage();
+    const docFit = (frame) => frame.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    // 1) 위젯 단독 (320px), 대표 입력/펼침 상태 포함
+    await page.goto(WIDGET(c.id));
+    if (c.id === 'text-counter') await page.fill('#text', '긴 문장입니다 '.repeat(80) + 'https://example.com/' + 'a'.repeat(120));
+    if (c.id === 'loan') { await page.locator('#sched-fold summary').click(); }
+    if (c.id === 'salary') { const m = await docFit(page); assert.ok(m.sw <= m.cw); await page.check('input[name=mode][value=sev]'); }
+    if (c.id === 'image-tools') {
+      await page.setInputFiles('#file', { name: 'a-very-long-file-name-for-layout-check-1234567890.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64') });
+      await page.waitForSelector('.item [data-k=cut]');
+    }
+    const m = await docFit(page);
+    assert.ok(m.sw <= m.cw, `위젯 ${c.id}: scrollWidth ${m.sw} > ${m.cw}`);
+    const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not([type=file]), button, select, textarea, summary')].filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled).map((e) => [e.id || e.textContent.trim().slice(0, 12), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 44));
+    assert.deepEqual(small, [], '44px 미만 터치 타깃');
+    // 2) 허브 안의 iframe
+    await page.goto(`${BASE}/#${c.id}`);
+    const f = page.locator(`#panel-${c.id} iframe.frame`);
+    const fr = await (await f.elementHandle()).contentFrame();
+    await fr.waitForSelector('.tw');
+    await page.waitForTimeout(150);
+    const m2 = await docFit(fr);
+    assert.ok(m2.sw <= m2.cw, `iframe ${c.id}: ${m2.sw} > ${m2.cw}`);
+    const pm = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    assert.ok(pm.sw <= pm.cw, `허브 페이지 가로 스크롤 ${pm.sw} > ${pm.cw}`);
+    // 3) 독립 페이지
+    await page.goto(`${BASE}/${c.id}/`);
+    await (await (await page.locator('iframe.frame').elementHandle()).contentFrame()).waitForSelector('.tw');
+    const pm2 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    assert.ok(pm2.sw <= pm2.cw, `독립 페이지 ${pm2.sw} > ${pm2.cw}`);
+    await context.close();
+  });
+}
+
+await test('스크린샷 저장(육안 확인용): 실생활 도구 4종 모바일(375)/데스크톱(1280)', async () => {
+  for (const [w, h, tag] of [[375, 812, 'mobile'], [1280, 900, 'desktop']]) {
+    const { context, newPage } = await newCtx({ width: w, height: h });
+    const page = await newPage();
+    await page.goto(`${BASE}/#life`);
+    await page.click('#tab-life').catch(() => {});
+    await page.screenshot({ path: join(SHOTS, `${tag}-life-home.png`), fullPage: true });
+    for (const c of LIFE) {
+      await page.goto(`${BASE}/#${c.id}`);
+      await (await (await page.locator(`#panel-${c.id} iframe`).elementHandle()).contentFrame()).waitForSelector('.tw');
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: join(SHOTS, `${tag}-${c.id}.png`), fullPage: true });
+    }
+    await context.close();
+  }
+});
+
+/* ------------------------------------------------------------------ */
 await browser.close();
 server.close();
-console.log(`\nE2E: ${passed} 통과, ${failures.length} 실패  (대상 위젯 live ${LIVE.length}종 + 준비중 1종)`);
+console.log(`\nE2E: ${passed} 통과, ${failures.length} 실패  (대상: 외부 위젯 live ${LIVE.length - LIFE.length}종 + 자체 위젯 ${LIFE.length}종 + 준비중 1종)`);
 if (failures.length) { console.log('실패: ' + failures.join(' | ')); process.exit(1); }

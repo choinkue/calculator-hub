@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>글자수·바이트·원고지 검사기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+</head>
+<body class="tool">
+<main class="tw" id="app">
+  <div class="box">
+    <div class="field">
+      <label for="text">글을 붙여넣거나 입력하세요</label>
+      <textarea id="text" spellcheck="false" placeholder="여기에 자기소개서·블로그 글·공모전 원고를 붙여넣으면 실시간으로 계산됩니다."></textarea>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="copy">텍스트 복사</button>
+      <button type="button" class="btn ghost" id="clear">지우기</button>
+      <span class="ok" id="msg" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <dl class="stats" id="stats" aria-live="polite">
+    <div class="stat hero"><dt>글자수 (공백 포함)</dt><dd id="s-with">0</dd></div>
+    <div class="stat hero"><dt>글자수 (공백 제외)</dt><dd id="s-no">0</dd></div>
+    <div class="stat"><dt>단어수</dt><dd id="s-words">0</dd></div>
+    <div class="stat"><dt>줄수</dt><dd id="s-lines">0</dd></div>
+    <div class="stat"><dt>UTF-8 바이트</dt><dd id="s-utf8">0</dd></div>
+    <div class="stat"><dt>EUC-KR(CP949) 바이트</dt><dd id="s-euckr">0</dd></div>
+    <div class="stat"><dt>200자 원고지</dt><dd><span id="s-ms">0</span><small style="font-size:.7em;font-weight:600"> 매</small></dd></div>
+  </dl>
+  <p class="note" id="unsupported" hidden></p>
+
+  <div class="box plain">
+    <h2>목표 글자수</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="goal">제한 글자수 (공백 포함 기준)</label>
+        <input id="goal" type="number" inputmode="numeric" min="0" step="10" placeholder="예: 1000">
+      </div>
+      <div class="field">
+        <span class="lbl" id="preset-lbl">자주 쓰는 기준</span>
+        <div class="seg" role="group" aria-labelledby="preset-lbl" id="presets">
+          <button type="button" class="btn ghost" data-goal="500">500자</button>
+          <button type="button" class="btn ghost" data-goal="1000">1,000자</button>
+          <button type="button" class="btn ghost" data-goal="2000">2,000자</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar" role="progressbar" aria-label="목표 글자수 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar-wrap"><i id="bar"></i></div>
+    <p class="hint" id="goal-msg">제한 글자수를 입력하면 남은 글자수를 알려 드려요.</p>
+    <label class="chk"><input type="checkbox" id="crlf"> 줄바꿈을 2자(\r\n)로 계산 <small class="hint">— 일부 자소서·접수 사이트 방식</small></label>
+  </div>
+
+  <div class="box plain">
+    <h2>어디에 쓰나요?</h2>
+    <ul style="margin:0;padding-left:1.1rem">
+      <li><b>자기소개서</b>: 대부분 <b>공백 포함</b> 글자수로 제한하지만 사이트마다 줄바꿈 계산(1자/2자)이 달라요. 제출 화면의 카운터와 함께 확인하세요.</li>
+      <li><b>티스토리·블로그</b>: 제목은 검색 결과에서 잘리지 않게 대략 30자 안팎, 메타 설명은 80~150자 안팎이 일반적인 권장이에요(플랫폼 공식 제한이 아닌 일반 SEO 가이드).</li>
+      <li><b>공모전</b>: 분량을 "200자 원고지 N매"로 정하는 경우가 많아요. 이 도구는 공백 포함 글자수 ÷ 200을 올림해 매수를 계산합니다. 문단 시작 들여쓰기·줄 끝 여백까지 따지는 정식 원고지 규칙과는 차이가 있으니 공고의 환산 기준을 먼저 확인하세요.</li>
+    </ul>
+  </div>
+
+  <p class="note">입력한 글은 이 브라우저 안에서만 처리되며 서버로 전송·저장되지 않습니다. 이 페이지를 닫으면 내용은 사라지므로 중요한 글은 따로 저장하세요.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

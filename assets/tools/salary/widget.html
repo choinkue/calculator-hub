@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>연봉 실수령액·퇴직금 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+</head>
+<body class="tool">
+<main class="tw" id="app">
+  <div class="seg" role="radiogroup" aria-label="계산 종류" style="margin-bottom:12px">
+    <label><input type="radio" name="mode" value="net" checked><span>연봉 실수령액</span></label>
+    <label><input type="radio" name="mode" value="sev"><span>퇴직금</span></label>
+  </div>
+
+  <!-- 실수령액 -->
+  <section id="sec-net">
+    <form class="box" id="form-net" novalidate autocomplete="off">
+      <div class="grid2">
+        <div class="field">
+          <span class="lbl" id="unit-lbl">입력 기준</span>
+          <div class="seg" role="radiogroup" aria-labelledby="unit-lbl">
+            <label><input type="radio" name="unit" value="annual" checked><span>연봉</span></label>
+            <label><input type="radio" name="unit" value="monthly"><span>월급</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="amount" id="amount-lbl">연봉 (만원, 세전)</label>
+          <input id="amount" type="number" inputmode="numeric" min="1" step="10" value="4000">
+          <small id="amount-hint">= 4,000만원</small>
+        </div>
+        <div class="field">
+          <label for="family">공제대상 가족 수 (본인 포함)</label>
+          <input id="family" type="number" inputmode="numeric" min="1" max="20" step="1" value="1">
+        </div>
+        <div class="field">
+          <label for="children">8세 이상 20세 이하 자녀 수</label>
+          <input id="children" type="number" inputmode="numeric" min="0" max="19" step="1" value="0">
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="meal" checked> 비과세 식대 월 20만원 반영</label>
+      <p class="err" id="err-net" role="alert"></p>
+    </form>
+
+    <div id="res-net" aria-live="polite">
+      <dl class="stats">
+        <div class="stat hero"><dt>월 실수령액 (예상)</dt><dd id="o-net">0원</dd></div>
+        <div class="stat hero"><dt>연 실수령액 (예상)</dt><dd id="o-net-y">0원</dd></div>
+      </dl>
+      <h2>공제 내역 (2026년 기준)</h2>
+      <div class="tablewrap">
+        <table id="t-net">
+          <thead><tr><th scope="col">항목</th><th scope="col">월</th><th scope="col">연</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" id="net-note"></p>
+    </div>
+  </section>
+
+  <!-- 퇴직금 -->
+  <section id="sec-sev" hidden>
+    <form class="box" id="form-sev" novalidate autocomplete="off">
+      <div class="grid2">
+        <div class="field">
+          <label for="s-pay">월 급여 (만원, 세전 평균)</label>
+          <input id="s-pay" type="number" inputmode="numeric" min="1" step="10" value="300">
+          <small>퇴사 직전 3개월 평균 월 임금(기본급+고정수당)</small>
+        </div>
+        <div class="field">
+          <label for="s-bonus">연간 상여금 (만원, 선택)</label>
+          <input id="s-bonus" type="number" inputmode="numeric" min="0" step="10" value="0">
+        </div>
+        <div class="field">
+          <label for="s-leave">연차수당 (만원, 선택)</label>
+          <input id="s-leave" type="number" inputmode="numeric" min="0" step="10" value="0">
+          <small>퇴사 전 1년간 지급분</small>
+        </div>
+        <div class="field">
+          <label for="s-start">입사일</label>
+          <input id="s-start" type="date" value="2020-01-01">
+        </div>
+        <div class="field">
+          <label for="s-end">퇴사일 (마지막 근무일)</label>
+          <input id="s-end" type="date" value="2025-12-31">
+        </div>
+      </div>
+      <p class="err" id="err-sev" role="alert"></p>
+    </form>
+
+    <div id="res-sev" aria-live="polite">
+      <dl class="stats">
+        <div class="stat hero"><dt>예상 퇴직금 (세전)</dt><dd id="v-pay">0원</dd></div>
+        <div class="stat"><dt>재직일수</dt><dd id="v-days">0일</dd></div>
+        <div class="stat"><dt>1일 평균임금</dt><dd id="v-avg">0원</dd></div>
+      </dl>
+      <p class="note info" id="v-elig"></p>
+      <h2>퇴직소득세 참고 추정</h2>
+      <div class="tablewrap">
+        <table id="t-sev">
+          <thead><tr><th scope="col">항목</th><th scope="col">금액</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">퇴직금 전액을 현금으로 받는 경우의 참고 추정입니다. IRP로 이전하면 과세가 이연되고 연금으로 받을 때 퇴직소득세의 70%(11년차부터 60%) 등이 적용돼요. 정확한 세액은 회사 정산 결과와 홈택스에서 확인하세요.</p>
+    </div>
+  </section>
+
+  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않습니다. 국세청 근로소득 간이세액표 산정 방식으로 추정한 값이라 실제 급여명세서와 수천 원 차이가 날 수 있고, 상여금·성과급·퇴직금 포함 연봉·중도입사 등은 반영하지 않습니다.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

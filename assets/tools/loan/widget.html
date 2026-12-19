@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>대출 이자·월 상환액 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+</head>
+<body class="tool">
+<main class="tw" id="app">
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+      <div class="field">
+        <label for="principal">대출 원금 (만원)</label>
+        <input id="principal" type="number" inputmode="numeric" min="1" step="100" value="10000">
+        <small id="principal-hint">= 1억원</small>
+      </div>
+      <div class="field">
+        <label for="rate">연 금리 (%)</label>
+        <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="4.5">
+        <small>고정금리·변동금리 현재 적용 금리를 넣으세요.</small>
+      </div>
+      <div class="field">
+        <label for="term">대출 기간</label>
+        <input id="term" type="number" inputmode="numeric" min="1" step="1" value="30">
+        <div class="seg" role="radiogroup" aria-label="기간 단위">
+          <label><input type="radio" name="unit" value="years" checked><span>년</span></label>
+          <label><input type="radio" name="unit" value="months"><span>개월</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="m-lbl">월별 스케줄·그래프로 볼 상환 방식</span>
+        <div class="seg" role="radiogroup" aria-labelledby="m-lbl">
+          <label><input type="radio" name="method" value="equal" checked><span>원리금균등</span></label>
+          <label><input type="radio" name="method" value="principal"><span>원금균등</span></label>
+          <label><input type="radio" name="method" value="bullet"><span>만기일시</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <section id="result" aria-live="polite">
+    <h2>3가지 상환 방식 비교</h2>
+    <div class="tablewrap">
+      <table id="cmp">
+        <thead><tr><th scope="col">방식</th><th scope="col">첫 달 상환액</th><th scope="col">마지막 달 상환액</th><th scope="col">총 이자</th><th scope="col">총 상환액</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint" id="cmp-note"></p>
+
+    <h3>총 이자 비교</h3>
+    <div id="chart-cmp"></div>
+
+    <h3 id="sel-title">월별 원금·이자</h3>
+    <div id="chart-month"></div>
+    <p class="legend"><span><i style="background:#163a5f"></i>원금</span><span><i style="background:#f59e0b"></i>이자</span></p>
+
+    <details class="fold" id="sched-fold">
+      <summary>월별 상환 스케줄 펼치기</summary>
+      <div>
+        <div class="tablewrap" style="max-height:420px;overflow:auto">
+          <table id="schedule">
+            <thead><tr><th scope="col">회차</th><th scope="col">상환액</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">잔액</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않습니다. 이자는 매월 잔액×연금리÷12를 원 단위 절사하고, 거치기간·중도상환수수료·금리 변동·취급 수수료는 반영하지 않은 참고용 값입니다. 실제 상환액은 금융회사 산출 기준에 따라 몇 원~수십 원 차이가 날 수 있습니다.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>
