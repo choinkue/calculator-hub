@@ -1,6 +1,6 @@
 # 계산기 허브 (calculator-hub)
 
-투자·절세 3종 + 건강·의료비 3종 계산기를 한곳에 모은 **정적 웹앱**입니다. 빌드 도구 없이 Node 스크립트 하나로 `dist/`를 만들고 GitHub Pages로 배포합니다.
+투자·절세 3종 + 건강·의료비 3종 계산기 + 실생활 도구 4종을 한곳에 모은 **정적 웹앱**입니다. 빌드 도구 없이 Node 스크립트 하나로 `dist/`를 만들고 GitHub Pages로 배포합니다.
 제휴·광고 요소는 없고, CTA는 해당 티스토리 블로그(투자탐험가·내과 건강노트)의 관련 글·홈으로 가는 **순수 내부 링크**뿐입니다.
 
 | # | 계산기 | 해시 | 위젯 |
@@ -11,6 +11,19 @@
 | 4 | 건강검진 5대 수치 자가판독기 | `#health-checkup` | health-checkup-widget |
 | 5 | 실손보험·의료비 공제 계산기 | `#medical-cost` | medical-cost-widget |
 | 6 | 내과 비급여 시세 비교 (준비 중) | `#hira-price` | hira-price-widget |
+| 7 | 연봉 실수령액·퇴직금 계산기 | `#salary` | 자체 위젯 `assets/tools/salary/` |
+| 8 | 글자수·바이트·원고지 검사기 | `#text-counter` | 자체 위젯 `assets/tools/text-counter/` |
+| 9 | 이미지 용량 압축·리사이즈·WebP 변환기 | `#image-tools` | 자체 위젯 `assets/tools/image-tools/` |
+| 10 | 대출 이자·월 상환액 계산기 | `#loan` | 자체 위젯 `assets/tools/loan/` |
+
+### 실생활 도구 4종 (자체 완결형)
+
+별도 위젯 저장소 없이 이 저장소의 정적 자산으로 동작합니다(외부 CDN·서버 업로드 없음, 입력은 브라우저 안에서만 처리).
+
+- `assets/tools/lib/*.js` — 계산 로직(브라우저·Node 공용 ES 모듈). 정적 테스트가 이 모듈을 직접 import 해 대표 입력값의 기대값을 검증합니다.
+- `assets/tools/<id>/widget.html` + `ui.js` — iframe 으로 허브(`#<id>`)와 독립 페이지(`/<id>/`)에 삽입되는 위젯(`noindex`). 동일 오리진이라 iframe 높이가 자동으로 맞춰집니다.
+- `assets/tools/tool.css` — 허브와 같은 디자인 토큰을 쓰는 위젯 공통 스타일(320px~).
+- 연봉 계산기의 2026년 요율·한도는 `assets/tools/lib/salary.js` 의 `RATES_2026` 한 곳에만 있습니다. 갱신 시 이 상수와 `data/calculators.json`(`salary`의 `asOf`·`formula`·`faq`)을 함께 고치세요. 국민연금 기준소득월액 상·하한은 매년 7월, 건강보험·장기요양 요율은 매년 1월(고용보험은 시행령 개정 시) 바뀝니다.
 
 ## 명령
 
@@ -26,7 +39,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 
 ## 구조
 
-- `data/calculators.json` — 계산기 6종의 **단일 데이터 소스**(요약·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
+- `data/calculators.json` — 계산기 10종의 **단일 데이터 소스**(요약·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
 - `data/site.json` — 사이트 주소, 블로그, 면책 문구, 기준일.
 - `scripts/build.mjs` — 정적 HTML(허브 + 계산기별 독립 페이지), robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html 생성.
 - `assets/` — CSS, JS(해시 라우팅·탭·iframe 높이 자동 조절·준비중 자동 전환), favicon, OG 이미지.

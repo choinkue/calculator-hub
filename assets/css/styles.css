@@ -11,6 +11,8 @@
   --invest-bg: #e8f0fc;
   --health: #0f766e;
   --health-bg: #e3f6f3;
+  --life: #6d28d9;
+  --life-bg: #f0e9fd;
   --soon: #92400e;
   --soon-bg: #fef3c7;
   --focus: #f59e0b;
@@ -87,6 +89,7 @@ main { padding-top: 14px; padding-bottom: 36px; }
 .card-ico { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; }
 .card-invest .card-ico { background: var(--invest-bg); color: var(--invest); }
 .card-health .card-ico { background: var(--health-bg); color: var(--health); }
+.card-life .card-ico { background: var(--life-bg); color: var(--life); }
 .card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .card-title { font-size: 1.02rem; color: var(--navy); }
 .card-desc { font-size: .86rem; color: var(--muted); line-height: 1.45; }
@@ -96,6 +99,7 @@ main { padding-top: 14px; padding-bottom: 36px; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; }
 .tag-invest { background: var(--invest-bg); color: var(--invest); }
 .tag-health { background: var(--health-bg); color: var(--health); }
+.tag-life { background: var(--life-bg); color: var(--life); }
 .tag-soon { background: var(--soon-bg); color: var(--soon); }
 
 /* 블록 공통 */

@@ -2,7 +2,7 @@
   "name": "calculator-hub",
   "version": "1.0.0",
   "private": true,
-  "description": "투자·절세 3종 + 건강·의료비 3종 계산기 통합 허브 (GitHub Pages, 정적 사이트, GEO/SEO 세팅)",
+  "description": "투자·절세 3종 + 건강·의료비 3종 계산기 + 실생활 도구 4종 통합 허브 (GitHub Pages, 정적 사이트, GEO/SEO 세팅)",
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {

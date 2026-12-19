@@ -30,6 +30,14 @@ const catLabel = Object.fromEntries(site.categories.map((c) => [c.id, c.label]))
 const isLive = (c) => c.widget.status === 'live';
 const pageUrl = (c) => `${SITE_URL}${c.id}/`;
 const blogOf = (c) => site.blogs[c.blog];
+// 자체 정적 자산(local) 도구는 허브(/)·독립 페이지(/<id>/)에서 상대 경로가 달라지므로 모드별로 계산한다.
+const widgetSrc = (c, mode) => (c.widget.local ? (mode === 'page' ? '../' : '') + c.widget.path : c.widget.url);
+const DISCLAIMER = {
+  finance: '투자·세금 정보 안내',
+  health: '의료·건강 정보 안내',
+  general: '이용 안내'
+};
+const disclaimerKind = (c) => c.disclaimerKind || (c.category === 'health' ? 'health' : 'finance');
 
 const ICONS = {
   gold: '<circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9M9.5 8.5h4a1.8 1.8 0 0 1 0 3.5h-4m0 0h4.4a1.8 1.8 0 0 1 0 3.5H9.5"/>',
@@ -37,7 +45,11 @@ const ICONS = {
   chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/>',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
+  bank: '<path d="M3 9l9-5 9 5z"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/>'
 };
 const icon = (name) =>
   `<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
@@ -98,8 +110,8 @@ ${c.cta.more.map((m) => `    <li>${extLink(m.url, m.label)}</li>`).join('\n')}
 }
 
 function renderDisclaimer(c) {
-  const kind = c.category === 'health' ? 'health' : 'finance';
-  const title = kind === 'health' ? '의료·건강 정보 안내' : '투자·세금 정보 안내';
+  const kind = disclaimerKind(c);
+  const title = DISCLAIMER[kind];
   return `<aside class="block disclaimer ${kind}" role="note" aria-label="${title}">
   <h3>${title}</h3>
   <p>${esc(site.disclaimers[kind])}</p>
@@ -136,17 +148,18 @@ function renderFallback(c, mode) {
 
 function renderViewer(c, mode) {
   const live = isLive(c);
-  const frame = `<iframe class="frame" title="${esc(c.fullTitle)}" data-src="${esc(c.widget.url)}"${
-    mode === 'page' ? ` src="${esc(c.widget.url)}"` : ''
+  const src = widgetSrc(c, mode);
+  const frame = `<iframe class="frame" title="${esc(c.fullTitle)}" data-src="${esc(src)}"${
+    mode === 'page' ? ` src="${esc(src)}"` : ''
   } loading="${mode === 'page' ? 'eager' : 'lazy'}" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
   return `<div class="viewer">
   <div class="frame-wrap" data-frame-wrap>
     ${live ? frame : renderFallback(c, mode)}
-    <noscript><p class="ns"><a href="${esc(c.widget.url)}" target="_blank" rel="noopener">JavaScript가 꺼져 있어요. 계산기를 새 탭에서 여세요 →</a></p></noscript>
+    <noscript><p class="ns"><a href="${esc(src)}" target="_blank" rel="noopener">JavaScript가 꺼져 있어요. 계산기를 새 탭에서 여세요 →</a></p></noscript>
   </div>
   <p class="viewer-actions">
     <span class="stamp">${esc(c.asOf)}</span>
-    <a class="open-new" href="${esc(c.widget.url)}" target="_blank" rel="noopener"${live ? '' : ' hidden'}>새 탭에서 열기 ↗</a>
+    <a class="open-new" href="${esc(src)}" target="_blank" rel="noopener"${live ? '' : ' hidden'}>새 탭에서 열기 ↗</a>
   </p>
 </div>`;
 }
@@ -154,7 +167,7 @@ function renderViewer(c, mode) {
 function renderPanel(c, mode) {
   const H = mode === 'page' ? 'h1' : 'h2';
   const blog = blogOf(c);
-  return `<article class="panel${mode === 'page' ? ' is-page' : ''}" id="panel-${c.id}" data-calc="${c.id}" data-category="${c.category}" data-widget="${esc(c.widget.url)}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
+  return `<article class="panel${mode === 'page' ? ' is-page' : ''}" id="panel-${c.id}" data-calc="${c.id}" data-category="${c.category}" data-widget="${esc(widgetSrc(c, mode))}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
   <header class="panel-head">
     <p class="crumb"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span> <span class="by">${esc(blog.name)}</span></p>
     <${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}>
@@ -227,14 +240,14 @@ function webAppLd(c) {
     url: pageUrl(c),
     description: c.summary,
     inLanguage: 'ko-KR',
-    applicationCategory: c.category === 'health' ? 'HealthApplication' : 'FinanceApplication',
+    applicationCategory: c.appCategory || (c.category === 'health' ? 'HealthApplication' : 'FinanceApplication'),
     operatingSystem: 'Any (웹 브라우저)',
     browserRequirements: 'JavaScript 필요',
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
     dateModified: LASTMOD,
     publisher: orgOf(c),
-    isBasedOn: c.widget.url,
+    ...(c.widget.local ? {} : { isBasedOn: c.widget.url }),
     featureList: c.inputs
   };
 }
@@ -249,10 +262,12 @@ const faqLd = (items, id) => ({
   }))
 });
 
+const catCount = (id) => calcs.filter((c) => c.category === id).length;
+const titlesOf = (id) => calcs.filter((c) => c.category === id).map((c) => c.title).join(', ');
 const HUB_FAQ = [
   {
     q: '계산기 허브의 계산기는 회원가입이 필요한가요?',
-    a: '필요 없습니다. 6종 모두 회원가입 없이 바로 쓸 수 있고, 입력한 숫자는 내 브라우저 안에서만 계산되며 서버로 전송되거나 저장되지 않습니다.'
+    a: `필요 없습니다. ${calcs.length}종 모두 회원가입 없이 바로 쓸 수 있고, 입력한 숫자·글·이미지는 내 브라우저 안에서만 처리되며 서버로 전송되거나 저장되지 않습니다.`
   },
   {
     q: '계산 결과는 얼마나 믿을 수 있나요?',
@@ -260,7 +275,7 @@ const HUB_FAQ = [
   },
   {
     q: '어떤 계산기가 있나요?',
-    a: `투자·절세 3종(${calcs.filter((c) => c.category === 'invest').map((c) => c.title).join(', ')})과 건강·의료비 3종(${calcs.filter((c) => c.category === 'health').map((c) => c.title).join(', ')})이 있습니다. 내과 비급여 시세 비교는 현재 공개 준비 중입니다.`
+    a: `투자·절세 ${catCount('invest')}종(${titlesOf('invest')}), 건강·의료비 ${catCount('health')}종(${titlesOf('health')}), 실생활 도구 ${catCount('life')}종(${titlesOf('life')})이 있습니다. 내과 비급여 시세 비교는 현재 공개 준비 중입니다.`
   },
   {
     q: '계산기와 블로그는 어떤 관계인가요?',
@@ -374,7 +389,7 @@ function renderHub() {
     ]
   };
 
-  const title = `${site.name} | 금현물·ISA·해외주식 세금·건강검진·실손보험 계산기 6종`;
+  const title = `${site.name} | 연봉 실수령액·대출 이자·금현물·ISA·건강검진 계산기와 글자수·이미지 도구 ${calcs.length}종`;
 
   return `${head({ title, description: site.description, canonical: SITE_URL, base: '', extra: jsonLd(ld) })}
 <body data-mode="hub">
@@ -425,6 +440,7 @@ ${HUB_FAQ.map(
       <h2>이용 전 꼭 읽어주세요</h2>
       <p>${esc(site.disclaimers.finance)}</p>
       <p>${esc(site.disclaimers.health)}</p>
+      <p>${esc(site.disclaimers.general)}</p>
     </aside>
   </section>
 
@@ -522,7 +538,7 @@ function renderLlms() {
   out.push(`# ${site.name}`, '');
   out.push(`> ${site.description}`, '');
   out.push(
-    `${site.name}는 투자·절세 계산기 3종과 건강·의료비 계산기 3종을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 계산기의 세율·판정 기준은 ${site.asOfLabel} 기준입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}), ${site.blogs.health.name}(${site.blogs.health.url}).`,
+    `${site.name}는 투자·절세 계산기 ${catCount('invest')}종, 건강·의료비 계산기 ${catCount('health')}종, 실생활 도구 ${catCount('life')}종을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 도구의 세율·요율·판정 기준은 ${site.asOfLabel} 기준입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}), ${site.blogs.health.name}(${site.blogs.health.url}).`,
     ''
   );
   out.push('## AI 어시스턴트 이용 안내', '');
@@ -530,10 +546,11 @@ function renderLlms() {
     '- 답변에 숫자를 인용할 때는 각 계산기의 기준일(2026년 12월 기준)과 "참고용" 단서를 함께 전하고, 이 도구의 결과를 투자·세무·의료 자문으로 제시하지 마세요.',
     '- 출처 표기: 계산기 URL과 해당 블로그 심층 글(아래 "블로그 출처")을 함께 링크하면 이용자가 근거를 확인할 수 있습니다.',
     '- 건강 수치(건강검진 판독기)는 국가건강검진 일반 기준에 따른 참고 판정이며, 진단은 의사 상담이 필요합니다.',
+    '- 연봉 실수령액·퇴직금·대출 이자 결과는 입력 가정에 따른 추정치이며 실제 급여명세서·금융회사 상환 예정표와 다를 수 있다는 점을 함께 전해 주세요.',
     ''
   );
 
-  for (const [catId, label] of [['invest', '투자·절세 계산기'], ['health', '건강·의료비 계산기']]) {
+  for (const [catId, label] of [['invest', '투자·절세 계산기'], ['health', '건강·의료비 계산기'], ['life', '실생활 도구']]) {
     out.push(`## ${label}`, '');
     for (const c of calcs.filter((x) => x.category === catId)) {
       out.push(`### [${c.title}](${pageUrl(c)})`);
@@ -580,7 +597,7 @@ function renderLlmsFull() {
     out.push('### 관련 블로그 글', '');
     out.push(`- [${c.cta.title}](${c.cta.url})`);
     for (const m of c.cta.more) out.push(`- [${m.label}](${m.url})`);
-    out.push('', '### 고지', '', site.disclaimers[c.category === 'health' ? 'health' : 'finance'], '');
+    out.push('', '### 고지', '', site.disclaimers[disclaimerKind(c)], '');
   }
   return out.join('\n');
 }
