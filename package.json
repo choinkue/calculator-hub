@@ -1,0 +1,20 @@
+{
+  "name": "calculator-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "투자·절세 3종 + 건강·의료비 3종 계산기 통합 허브 (GitHub Pages, 정적 사이트, GEO/SEO 세팅)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "og": "node scripts/make-og.mjs",
+    "test:static": "node tests/static.test.mjs",
+    "test:e2e": "node tests/e2e.test.mjs",
+    "test": "npm run build && npm run test:static && npm run test:e2e",
+    "check:live": "node tests/live-check.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
