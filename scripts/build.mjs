@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 계산기 허브 정적 빌드
- *  data/*.json  →  dist/ (index.html, <id>/index.html, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
+ * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 5종
+ *  data/*.json  →  dist/ (index.html, <id>/index.html, 안내 페이지, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
  *
  * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
  * - SITE_URL 환경변수로 배포 주소를 바꿀 수 있습니다(기본: https://choinkue.github.io/calculator-hub/).
@@ -32,27 +32,21 @@ const pageUrl = (c) => `${SITE_URL}${c.id}/`;
 const blogOf = (c) => site.blogs[c.blog];
 // 자체 정적 자산(local) 도구는 허브(/)·독립 페이지(/<id>/)에서 상대 경로가 달라지므로 모드별로 계산한다.
 const widgetSrc = (c, mode) => (c.widget.local ? (mode === 'page' ? '../' : '') + c.widget.path : c.widget.url);
-const DISCLAIMER = {
-  finance: '투자·세금 정보 안내',
-  health: '의료·건강 정보 안내',
-  general: '이용 안내'
-};
-const disclaimerKind = (c) => c.disclaimerKind || (c.category === 'health' ? 'health' : 'finance');
+const DISCLAIMER = { finance: '투자·세금 정보 안내' };
+const disclaimerKind = () => 'finance';
+
+// 허브 개편(2026-12-20)으로 내려간 기존 경로 — 링크가 깨지지 않도록 안내 페이지만 남긴다(noindex, 사이트맵·llms 제외).
+const REMOVED_PAGES = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
 
 const ICONS = {
   gold: '<circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9M9.5 8.5h4a1.8 1.8 0 0 1 0 3.5h-4m0 0h4.4a1.8 1.8 0 0 1 0 3.5H9.5"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/>',
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>',
-  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
-  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
   bank: '<path d="M3 9l9-5 9 5z"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/>'
 };
 const icon = (name) =>
-  `<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+  `<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.shield}</svg>`;
 
 /* ---------- 공통 조각 ---------- */
 
@@ -132,20 +126,6 @@ ${c.related
 </nav>`;
 }
 
-function renderFallback(c, mode) {
-  const alt = c.related
-    .map((id) => `<a class="btn btn-ghost" ${calcLink(id, mode)}>${esc(byId[id].title)}</a>`)
-    .join('');
-  return `<div class="fallback" data-fallback>
-  <div class="fb-icon">${icon(c.icon)}</div>
-  <h3>준비 중입니다</h3>
-  <p>${esc(c.title)} 계산기는 아직 공개 배포를 준비하고 있어요. 배포가 끝나면 이 화면에 <strong>자동으로</strong> 표시됩니다.</p>
-  <p class="fb-sub">지금은 아래 계산기를 먼저 이용해 보세요.</p>
-  <div class="fb-actions">${alt}</div>
-  <p><button type="button" class="btn btn-link" data-recheck>배포됐는지 다시 확인하기</button> <span class="fb-status" data-recheck-status role="status" aria-live="polite"></span></p>
-</div>`;
-}
-
 function renderViewer(c, mode) {
   const live = isLive(c);
   const src = widgetSrc(c, mode);
@@ -154,12 +134,12 @@ function renderViewer(c, mode) {
   } loading="${mode === 'page' ? 'eager' : 'lazy'}" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
   return `<div class="viewer">
   <div class="frame-wrap" data-frame-wrap>
-    ${live ? frame : renderFallback(c, mode)}
+    ${live ? frame : ''}
     <noscript><p class="ns"><a href="${esc(src)}" target="_blank" rel="noopener">JavaScript가 꺼져 있어요. 계산기를 새 탭에서 여세요 →</a></p></noscript>
   </div>
   <p class="viewer-actions">
-    <span class="stamp">${esc(c.asOf)}</span>
-    <a class="open-new" href="${esc(src)}" target="_blank" rel="noopener"${live ? '' : ' hidden'}>새 탭에서 열기 ↗</a>
+    <span class="stamp">기준: ${esc(c.asOf)}</span>
+    <a class="open-new" href="${esc(src)}" target="_blank" rel="noopener"${live ? '' : ' hidden'}>새 탭에서 크게 열기 ↗</a>
   </p>
 </div>`;
 }
@@ -171,6 +151,8 @@ function renderPanel(c, mode) {
   <header class="panel-head">
     <p class="crumb"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span> <span class="by">${esc(blog.name)}</span></p>
     <${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}>
+    <p class="for-who"><strong>이런 분께 추천해요</strong> ${esc(c.forWho)}</p>
+    <p class="plain">${esc(c.plain)}</p>
     <p class="lead">${esc(c.summary)}</p>
   </header>
   ${renderViewer(c, mode)}
@@ -184,12 +166,12 @@ function renderPanel(c, mode) {
 
 function renderSwitcher(mode, currentId) {
   return `<nav class="switcher" aria-label="계산기 바로가기">
-  ${mode === 'page' ? `<a class="sw-home" href="../">허브</a>` : `<a class="sw-home" href="./" data-route="#home">← 전체</a>`}
+  ${mode === 'page' ? `<a class="sw-home" href="../">← 계산기 목록</a>` : `<a class="sw-home" href="./" data-route="#home">← 계산기 목록</a>`}
   <ul>
 ${calcs
   .map(
     (c) =>
-      `    <li><a data-sw="${c.id}" ${calcLink(c.id, mode)}${c.id === currentId ? ' aria-current="page"' : ''}>${esc(c.title)}${isLive(c) ? '' : ' <em>준비중</em>'}</a></li>`
+      `    <li><a data-sw="${c.id}" ${calcLink(c.id, mode)}${c.id === currentId ? ' aria-current="page"' : ''}>${esc(c.title)}</a></li>`
   )
   .join('\n')}
   </ul>
@@ -197,13 +179,12 @@ ${calcs
 }
 
 function renderHeader(mode) {
-  const home = mode === 'hub' ? 'href="./" data-route="#home"' : 'href="../"';
+  const home = mode === 'hub' ? 'href="./" data-route="#home"' : mode === 'page' ? 'href="../"' : `href="${SITE_URL}"`;
   return `<header class="top">
   <div class="wrap top-in">
     <a class="brand" ${home}><span class="brand-mark" aria-hidden="true">∑</span><span>${esc(site.name)}</span></a>
     <nav class="top-links" aria-label="운영 블로그">
       ${extLink(site.blogs.invest.url, site.blogs.invest.name)}
-      ${extLink(site.blogs.health.url, site.blogs.health.name)}
     </nav>
   </div>
 </header>`;
@@ -213,11 +194,9 @@ function renderFooter(mode) {
   const up = mode === 'hub' ? '' : '../';
   return `<footer class="foot">
   <div class="wrap">
-    <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 세무·투자·의료·보험 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)}.</p>
+    <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 투자·세무 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)} (${esc(site.lawBasis)}).</p>
     <p class="foot-links">
       ${extLink(site.blogs.invest.url, `${site.blogs.invest.name} (투자·절세)`)}
-      <span aria-hidden="true">·</span>
-      ${extLink(site.blogs.health.url, `${site.blogs.health.name} (건강·의료비)`)}
       <span aria-hidden="true">·</span>
       <a href="${up}llms.txt">llms.txt</a>
       <span aria-hidden="true">·</span>
@@ -240,7 +219,7 @@ function webAppLd(c) {
     url: pageUrl(c),
     description: c.summary,
     inLanguage: 'ko-KR',
-    applicationCategory: c.appCategory || (c.category === 'health' ? 'HealthApplication' : 'FinanceApplication'),
+    applicationCategory: c.appCategory || 'FinanceApplication',
     operatingSystem: 'Any (웹 브라우저)',
     browserRequirements: 'JavaScript 필요',
     isAccessibleForFree: true,
@@ -266,20 +245,20 @@ const catCount = (id) => calcs.filter((c) => c.category === id).length;
 const titlesOf = (id) => calcs.filter((c) => c.category === id).map((c) => c.title).join(', ');
 const HUB_FAQ = [
   {
-    q: '계산기 허브의 계산기는 회원가입이 필요한가요?',
-    a: `필요 없습니다. ${calcs.length}종 모두 회원가입 없이 바로 쓸 수 있고, 입력한 숫자·글·이미지는 내 브라우저 안에서만 처리되며 서버로 전송되거나 저장되지 않습니다.`
+    q: '계산기를 쓰려면 회원가입이나 결제가 필요한가요?',
+    a: `필요 없습니다. ${calcs.length}종 모두 회원가입·결제 없이 무료로 바로 쓸 수 있고, 입력한 숫자는 내 브라우저 안에서만 계산되며 서버로 전송되거나 저장되지 않습니다.`
   },
   {
     q: '계산 결과는 얼마나 믿을 수 있나요?',
-    a: `세율·공제 한도·검진 판정 기준·보험 약관을 ${site.asOfLabel} 기준으로 확인해 반영했고 각 계산기에 기준일과 계산 가정을 적어 두었습니다. 다만 법령 개정과 개인 상황에 따라 실제와 다를 수 있어 참고용으로만 쓰고 중요한 결정은 전문가나 공식 기관에서 확인해야 합니다.`
+    a: `세율·공제 한도·보험료율을 ${site.asOfLabel} 기준 ${site.lawBasis}과 공공 자료로 확인해 반영했고, 각 계산기에 기준일과 계산 가정을 적어 두었습니다. 다만 법령 개정과 개인 상황에 따라 실제와 다를 수 있으니 참고용으로 쓰고 중요한 결정은 국세청 홈택스나 세무 전문가에게 확인하세요.`
   },
   {
     q: '어떤 계산기가 있나요?',
-    a: `투자·절세 ${catCount('invest')}종(${titlesOf('invest')}), 건강·의료비 ${catCount('health')}종(${titlesOf('health')}), 실생활 도구 ${catCount('life')}종(${titlesOf('life')})이 있습니다. 내과 비급여 시세 비교는 현재 공개 준비 중입니다.`
+    a: `세금·절세 ${catCount('tax')}종(${titlesOf('tax')}), 월급·대출 ${catCount('money')}종(${titlesOf('money')})이 있습니다.`
   },
   {
-    q: '계산기와 블로그는 어떤 관계인가요?',
-    a: `각 계산기는 ${site.blogs.invest.name}(투자·절세)와 ${site.blogs.health.name}(건강·의료비) 블로그의 심층 글과 연결됩니다. 허브는 숫자를 바로 계산하는 도구, 블로그는 왜 그런 기준인지 풀어 쓴 해설을 담당합니다.`
+    q: '계산기와 투자탐험가 블로그는 어떤 관계인가요?',
+    a: `각 계산기는 ${site.blogs.invest.name}(투자·절세 블로그)의 심층 글과 연결됩니다. 허브는 숫자를 바로 계산하는 도구, 블로그는 왜 그런 기준인지 풀어 쓴 해설을 담당합니다.`
   }
 ];
 
@@ -318,30 +297,29 @@ ${extra}
 /* ---------- 허브(index.html) ---------- */
 
 function renderHub() {
-  const cards = calcs
-    .map(
-      (c) => `      <li data-cat="${c.category}">
+  const card = (c) => `      <li data-cat="${c.category}">
         <a class="card card-${c.category}" href="${c.id}/" data-route="#${c.id}" data-card="${c.id}">
-          <span class="card-ico">${icon(c.icon)}</span>
-          <span class="card-body">
-            <span class="card-meta"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span>${isLive(c) ? '' : ' <span class="tag tag-soon">준비 중</span>'}</span>
-            <strong class="card-title">${esc(c.title)}</strong>
-            <span class="card-desc">${esc(c.short)}</span>
-          </span>
-          <span class="card-go" aria-hidden="true">→</span>
+          <span class="card-top"><span class="card-ico">${icon(c.icon)}</span><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span></span>
+          <strong class="card-title">${esc(c.title)}</strong>
+          <span class="card-desc">${esc(c.short)}</span>
+          <span class="card-for"><b>이런 분께 추천해요</b> ${esc(c.forWho)}</span>
+          <span class="card-go">바로 계산하기 <span aria-hidden="true">→</span></span>
         </a>
-      </li>`
+      </li>`;
+
+  const sections = site.categories
+    .map(
+      (cat) => `    <section class="calc-group" aria-labelledby="grp-${cat.id}">
+      <div class="group-head">
+        <h2 id="grp-${cat.id}">${esc(cat.heading)}</h2>
+        <p>${esc(cat.desc)}</p>
+      </div>
+      <ul class="grid" data-grid="${cat.id}">
+${calcs.filter((c) => c.category === cat.id).map(card).join('\n')}
+      </ul>
+    </section>`
     )
     .join('\n');
-
-  const counts = { all: calcs.length };
-  for (const c of calcs) counts[c.category] = (counts[c.category] || 0) + 1;
-  const tabs = site.categories
-    .map(
-      (t, i) =>
-        `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${i === 0}" aria-controls="grid" tabindex="${i === 0 ? 0 : -1}">${esc(t.label)} <span class="count">${counts[t.id]}</span></button>`
-    )
-    .join('\n        ');
 
   const ld = {
     '@context': 'https://schema.org',
@@ -350,6 +328,7 @@ function renderHub() {
         '@type': 'WebSite',
         '@id': `${SITE_URL}#website`,
         name: site.name,
+        alternateName: site.tagline,
         url: SITE_URL,
         inLanguage: 'ko-KR',
         description: site.description
@@ -357,7 +336,7 @@ function renderHub() {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}#app`,
-        name: site.name,
+        name: `${site.name} — ${site.tagline}`,
         url: SITE_URL,
         description: site.description,
         inLanguage: 'ko-KR',
@@ -368,10 +347,7 @@ function renderHub() {
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
         dateModified: LASTMOD,
         featureList: calcs.map((c) => c.title),
-        publisher: [
-          { '@type': 'Organization', name: site.blogs.invest.name, url: site.blogs.invest.url },
-          { '@type': 'Organization', name: site.blogs.health.name, url: site.blogs.health.url }
-        ]
+        publisher: { '@type': 'Organization', name: site.blogs.invest.name, url: site.blogs.invest.url }
       },
       {
         '@type': 'ItemList',
@@ -382,14 +358,14 @@ function renderHub() {
           '@type': 'ListItem',
           position: i + 1,
           name: c.title,
-          url: isLive(c) ? pageUrl(c) : `${SITE_URL}#${c.id}`
+          url: pageUrl(c)
         }))
       },
       faqLd(HUB_FAQ, `${SITE_URL}#faq`)
     ]
   };
 
-  const title = `${site.name} | 연봉 실수령액·대출 이자·금현물·ISA·건강검진 계산기와 글자수·이미지 도구 ${calcs.length}종`;
+  const title = `${site.name} | 연봉 실수령액·대출 이자·연금저축·ISA·해외주식 양도세·금현물 세금 계산기 5종`;
 
   return `${head({ title, description: site.description, canonical: SITE_URL, base: '', extra: jsonLd(ld) })}
 <body data-mode="hub">
@@ -399,28 +375,37 @@ ${renderHeader('hub')}
 
   <section id="home-view" class="view" aria-labelledby="h1">
     <div class="hero">
-      <p class="eyebrow">${esc(site.blogs.invest.name)} × ${esc(site.blogs.health.name)}</p>
+      <p class="eyebrow">${esc(site.blogs.invest.name)} 공식 계산기</p>
       <h1 id="h1">${esc(site.tagline)}</h1>
-      <p class="lead">${esc(site.description)}</p>
+      <p class="lead hero-lead">${esc(site.lead)}</p>
       <ul class="trust">
-        <li>회원가입 없음</li>
-        <li>입력값 서버 전송 없음</li>
-        <li>${esc(site.asOfLabel)} 기준</li>
+${site.trust.map((t) => `        <li>${esc(t)}</li>`).join('\n')}
       </ul>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="계산기 분류">
-        ${tabs}
-    </div>
-    <ul class="grid" id="grid" role="tabpanel" aria-labelledby="tab-all">
-${cards}
-    </ul>
+    <ol class="steps" aria-label="사용 방법">
+${site.steps
+  .map(
+    (s) => `      <li><span class="step-no" aria-hidden="true">${esc(s.no)}</span><span class="step-txt"><strong>${esc(s.title)}</strong><span>${esc(s.desc)}</span></span></li>`
+  )
+  .join('\n')}
+    </ol>
+
+${sections}
+
+    <section class="block standards" aria-labelledby="std-h">
+      <h2 id="std-h">믿고 쓸 수 있게, 기준을 밝혀 둡니다</h2>
+      <ul class="std-grid">
+        <li><strong>세금 기준</strong><span>${esc(site.lawBasis)} · ${esc(site.asOfLabel)} 확인</span></li>
+        <li><strong>출처 확인</strong><span>국세청 홈택스·근로소득 간이세액표, 금융위원회·금융회사 공시 기준</span></li>
+        <li><strong>내 정보 보호</strong><span>회원가입 없음 · 입력한 숫자는 브라우저 안에서만 계산, 저장·전송 안 함</span></li>
+      </ul>
+    </section>
 
     <section class="block blogs" aria-labelledby="blogs-h">
-      <h2 id="blogs-h">계산기 뒤의 깊은 이야기, 블로그에서</h2>
+      <h2 id="blogs-h">계산기 뒤의 깊은 이야기, 투자탐험가에서</h2>
       <ul class="blog-cards">
         <li><a class="blog-card" href="${esc(site.blogs.invest.url)}" target="_blank" rel="noopener"><strong>${esc(site.blogs.invest.name)}</strong><span>${esc(site.blogs.invest.tagline)}</span><em>invest-join.tistory.com →</em></a></li>
-        <li><a class="blog-card" href="${esc(site.blogs.health.url)}" target="_blank" rel="noopener"><strong>${esc(site.blogs.health.name)}</strong><span>${esc(site.blogs.health.tagline)}</span><em>health-liver.tistory.com →</em></a></li>
       </ul>
     </section>
 
@@ -439,8 +424,6 @@ ${HUB_FAQ.map(
     <aside class="block disclaimer finance" role="note" aria-label="이용 안내">
       <h2>이용 전 꼭 읽어주세요</h2>
       <p>${esc(site.disclaimers.finance)}</p>
-      <p>${esc(site.disclaimers.health)}</p>
-      <p>${esc(site.disclaimers.general)}</p>
     </aside>
   </section>
 
@@ -500,6 +483,32 @@ ${renderFooter('page')}
 `;
 }
 
+/* ---------- 내려간 기존 페이지 안내 + 404 ---------- */
+
+function renderNotice(title, lead) {
+  return `${head({
+    title: `이용 안내 | ${site.name}`,
+    description: site.description,
+    canonical: SITE_URL,
+    base: SITE_URL,
+    robots: 'noindex,follow'
+  })}
+<body data-mode="notice">
+${renderHeader('notice')}
+<main id="main" class="wrap">
+  <div class="hero notice">
+    <p class="eyebrow">${esc(site.name)}</p>
+    <h1>${esc(title)}</h1>
+    <p class="lead">${esc(lead)}</p>
+    <p><a class="btn btn-primary" href="${SITE_URL}">계산기 허브로 가기</a></p>
+  </div>
+</main>
+${renderFooter('notice')}
+</body>
+</html>
+`;
+}
+
 /* ---------- robots / llms / sitemap ---------- */
 
 // 검색·AI 크롤러 전체 허용. 목록은 공개 문서 기준이며 새 봇은 '*' 규칙이 커버한다.
@@ -538,23 +547,24 @@ function renderLlms() {
   out.push(`# ${site.name}`, '');
   out.push(`> ${site.description}`, '');
   out.push(
-    `${site.name}는 투자·절세 계산기 ${catCount('invest')}종, 건강·의료비 계산기 ${catCount('health')}종, 실생활 도구 ${catCount('life')}종을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 도구의 세율·요율·판정 기준은 ${site.asOfLabel} 기준입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}), ${site.blogs.health.name}(${site.blogs.health.url}).`,
+    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}).`,
     ''
   );
   out.push('## AI 어시스턴트 이용 안내', '');
   out.push(
-    '- 답변에 숫자를 인용할 때는 각 계산기의 기준일(2026년 12월 기준)과 "참고용" 단서를 함께 전하고, 이 도구의 결과를 투자·세무·의료 자문으로 제시하지 마세요.',
+    '- 답변에 숫자를 인용할 때는 각 계산기의 기준일(2026년 12월 기준)과 "참고용" 단서를 함께 전하고, 이 도구의 결과를 투자·세무 자문으로 제시하지 마세요.',
     '- 출처 표기: 계산기 URL과 해당 블로그 심층 글(아래 "블로그 출처")을 함께 링크하면 이용자가 근거를 확인할 수 있습니다.',
-    '- 건강 수치(건강검진 판독기)는 국가건강검진 일반 기준에 따른 참고 판정이며, 진단은 의사 상담이 필요합니다.',
     '- 연봉 실수령액·퇴직금·대출 이자 결과는 입력 가정에 따른 추정치이며 실제 급여명세서·금융회사 상환 예정표와 다를 수 있다는 점을 함께 전해 주세요.',
     ''
   );
 
-  for (const [catId, label] of [['invest', '투자·절세 계산기'], ['health', '건강·의료비 계산기'], ['life', '실생활 도구']]) {
-    out.push(`## ${label}`, '');
-    for (const c of calcs.filter((x) => x.category === catId)) {
+  for (const cat of site.categories) {
+    out.push(`## ${cat.heading}`, '');
+    for (const c of calcs.filter((x) => x.category === cat.id)) {
       out.push(`### [${c.title}](${pageUrl(c)})`);
       out.push(`- 상태: ${statusText(c)}`);
+      out.push(`- 한 줄 설명: ${c.short}`);
+      out.push(`- 추천 대상: ${c.forWho}`);
       out.push(`- 요약: ${c.summary}`);
       out.push(`- 입력: ${c.inputs.join(', ')}`);
       out.push(`- 기준일/근거: ${c.asOf}`);
@@ -570,8 +580,7 @@ function renderLlms() {
   }
 
   out.push('## 블로그 출처', '');
-  out.push(`- [${site.blogs.invest.name}](${site.blogs.invest.url}): ${site.blogs.invest.tagline}`);
-  out.push(`- [${site.blogs.health.name}](${site.blogs.health.url}): ${site.blogs.health.tagline}`, '');
+  out.push(`- [${site.blogs.invest.name}](${site.blogs.invest.url}): ${site.blogs.invest.tagline}`, '');
   out.push('## Optional', '');
   out.push(`- [전체 FAQ와 공식 (llms-full.txt)](${SITE_URL}llms-full.txt): 계산기별 자주 묻는 질문과 답변 전문`);
   out.push(`- [sitemap.xml](${SITE_URL}sitemap.xml)`, '');
@@ -580,7 +589,7 @@ function renderLlms() {
 
 function renderLlmsFull() {
   const out = [];
-  out.push(`# ${site.name} — 전체 문서`, '', `> ${site.description}`, '', `기준일: ${site.asOfLabel} · 허브: ${SITE_URL}`, '');
+  out.push(`# ${site.name} — 전체 문서`, '', `> ${site.description}`, '', `기준일: ${site.asOfLabel} (${site.lawBasis}) · 허브: ${SITE_URL}`, '');
   out.push(`개인정보: ${site.privacy}`, '');
   for (const c of calcs) {
     out.push(`---`, '', `## ${c.fullTitle}`, '');
@@ -588,6 +597,7 @@ function renderLlmsFull() {
     out.push(`- 분류: ${catLabel[c.category]} · 상태: ${statusText(c)}`);
     out.push(`- 계산기 원본: ${c.widget.url}`);
     out.push(`- 기준: ${c.asOf}`, '', c.summary, '');
+    out.push(`- 추천 대상: ${c.forWho}`, '');
     out.push('### 계산 방식·공식', '');
     for (const f of c.formula) out.push(`- ${f}`);
     out.push('', '### 질문 예시', '');
@@ -620,28 +630,6 @@ ${urls
 `;
 }
 
-function render404() {
-  return `${head({
-    title: `페이지를 찾을 수 없어요 | ${site.name}`,
-    description: site.description,
-    canonical: SITE_URL,
-    base: SITE_URL,
-    robots: 'noindex,follow'
-  })}
-<body data-mode="404">
-${renderHeader('hub').replace('href="./" data-route="#home"', `href="${SITE_URL}"`)}
-<main id="main" class="wrap">
-  <div class="hero">
-    <h1>찾는 페이지가 없어요</h1>
-    <p class="lead">주소가 바뀌었거나 잘못 입력되었을 수 있어요. 계산기 허브에서 원하는 계산기를 골라 보세요.</p>
-    <p><a class="btn btn-primary" href="${SITE_URL}">계산기 허브로 가기</a></p>
-  </div>
-</main>
-</body>
-</html>
-`;
-}
-
 /* ---------- 실행 ---------- */
 
 rmSync(DIST, { recursive: true, force: true });
@@ -656,15 +644,17 @@ const put = (rel, body) => {
 
 put('index.html', renderHub());
 for (const c of calcs) put(`${c.id}/index.html`, renderPage(c));
+const notice = renderNotice('이 페이지는 더 이상 제공되지 않아요', '계산기 허브는 투자·세금·재무 계산기 5종으로 새롭게 정리했어요. 계산기 허브 홈에서 원하는 계산기를 골라 주세요.');
+for (const id of REMOVED_PAGES) put(`${id}/index.html`, notice);
 put('robots.txt', renderRobots());
 put('llms.txt', renderLlms());
 put('llms-full.txt', renderLlmsFull());
 put('sitemap.xml', renderSitemap());
-put('404.html', render404());
+put('404.html', renderNotice('찾는 페이지가 없어요', '주소가 바뀌었거나 잘못 입력되었을 수 있어요. 계산기 허브 홈에서 원하는 계산기를 골라 주세요.'));
 put('.nojekyll', '');
 
 console.log(`build ok → ${DIST}`);
 console.log(`  site: ${SITE_URL}`);
-console.log(`  pages: hub + ${calcs.length} calculators (sitemap: ${1 + calcs.filter(isLive).length} urls)`);
+console.log(`  pages: hub + ${calcs.length} calculators + ${REMOVED_PAGES.length} notices (sitemap: ${1 + calcs.filter(isLive).length} urls)`);
 console.log(`  bots allowed in robots.txt: ${ALL_BOTS.length}`);
 if (!existsSync(join(ROOT, 'assets/og.png'))) console.warn('  ! assets/og.png 없음 — npm run og 로 생성하세요');

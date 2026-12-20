@@ -2,9 +2,11 @@
   "name": "calculator-hub",
   "version": "1.0.0",
   "private": true,
-  "description": "투자·절세 3종 + 건강·의료비 3종 계산기 + 실생활 도구 4종 통합 허브 (GitHub Pages, 정적 사이트, GEO/SEO 세팅)",
+  "description": "4060 맞춤 투자·세금 계산기 5종 통합 허브 (연금저축·ISA 절세, 해외주식 양도세, 금현물·금ETF, 연봉 실수령액·퇴직금, 대출 이자) — GitHub Pages, 정적 사이트, GEO/SEO",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",

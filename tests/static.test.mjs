@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 정적 산출물 검증 (브라우저 불필요) — dist/ 의 SEO·GEO·정책 요건을 점검합니다.
+ * 정적 산출물 검증 (브라우저 불필요) — dist/ 의 SEO·GEO·정책·4060 개편 요건을 점검합니다.
  * 실행: npm run build && npm run test:static
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -22,18 +22,21 @@ function test(name, fn) {
   catch (e) { failures.push(name); console.log(`  ✗ ${name}\n      ${String(e.message).split('\n').join('\n      ')}`); }
 }
 
-const LIFE = ['salary', 'text-counter', 'image-tools', 'loan'];
-const IDS = ['gold-tax', 'tax-saver', 'us-stock-tax', 'health-checkup', 'medical-cost', 'hira-price', ...LIFE];
+const TAX = ['tax-saver', 'us-stock-tax', 'gold-tax'];
+const MONEY = ['salary', 'loan'];
+const IDS = [...TAX, ...MONEY];
+const LOCAL = ['salary', 'loan'];
+const REMOVED = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
 const WIDGET_URLS = {
-  'gold-tax': 'https://choinkue.github.io/gold-tax-widget/widget.html',
   'tax-saver': 'https://choinkue.github.io/tax-saver-widget/widget.html',
   'us-stock-tax': 'https://choinkue.github.io/us-stock-tax-widget/widget.html',
-  'health-checkup': 'https://choinkue.github.io/health-checkup-widget/widget.html',
-  'medical-cost': 'https://choinkue.github.io/medical-cost-widget/widget.html',
-  'hira-price': 'https://choinkue.github.io/hira-price-widget/'
+  'gold-tax': 'https://choinkue.github.io/gold-tax-widget/widget.html'
 };
 const pages = ['index.html', ...IDS.map((i) => `${i}/index.html`)];
 const BANNED = /쿠팡|제휴|파트너스|대가성|affiliate|sponsored|rel="sponsored"|표시광고법|광고\s*수수료/i;
+// 2026-12-20 개편으로 허브에서 완전히 분리한 주제(내과·건강 블로그 / 문서·이미지 도구) — 노출 0건이어야 한다.
+const REMOVED_TOPIC = /내과|건강노트|health-liver|health-checkup|medical-cost|hira-price|text-counter|image-tools|글자수|원고지|이미지\s*(압축|변환|리사이즈|용량)|이미지 도구/;
+const ALLOWED_HOSTS = new Set(['choinkue.github.io', 'invest-join.tistory.com']);
 
 function ldBlocks(html) {
   return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
@@ -42,10 +45,10 @@ const graph = (html) => ldBlocks(html).flatMap((b) => b['@graph'] || [b]);
 const textOf = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
 
 console.log('\n[데이터]');
-test('계산기 10종, 기존 6종 위젯 URL은 그대로, 신규 4종은 이 저장소 정적 자산(local)', () => {
+test('계산기 5종(세금·절세 3 + 월급·대출 2), 외부 위젯 3종 URL 유지, 자체 위젯 2종은 이 저장소 정적 자산', () => {
   assert.deepEqual(calcs.map((c) => c.id), IDS);
   for (const c of calcs) {
-    if (LIFE.includes(c.id)) {
+    if (LOCAL.includes(c.id)) {
       assert.equal(c.widget.local, true, c.id);
       assert.equal(c.widget.path, `assets/tools/${c.id}/widget.html`);
       assert.equal(c.widget.url, `${SITE_URL}${c.widget.path}`);
@@ -53,28 +56,63 @@ test('계산기 10종, 기존 6종 위젯 URL은 그대로, 신규 4종은 이 �
     } else assert.equal(c.widget.url, WIDGET_URLS[c.id], c.id);
   }
 });
-test('카테고리 분포: 투자·절세 3 / 건강·의료비 3 / 실생활 도구 4 (허브 필터 정의 포함)', () => {
-  assert.equal(calcs.filter((c) => c.category === 'invest').length, 3);
-  assert.equal(calcs.filter((c) => c.category === 'health').length, 3);
-  assert.deepEqual(calcs.filter((c) => c.category === 'life').map((c) => c.id), LIFE);
-  assert.deepEqual(site.categories.map((c) => c.label), ['전체', '투자·절세', '건강·의료비', '실생활 도구']);
+test('카테고리: 세금·절세 3 / 월급·대출 2, 허브 분류 정의도 2개', () => {
+  assert.deepEqual(calcs.filter((c) => c.category === 'tax').map((c) => c.id), TAX);
+  assert.deepEqual(calcs.filter((c) => c.category === 'money').map((c) => c.id), MONEY);
+  assert.deepEqual(site.categories.map((c) => c.label), ['세금·절세', '월급·대출']);
+  assert.deepEqual(Object.keys(site.blogs), ['invest']);
+  assert.deepEqual(Object.keys(site.disclaimers), ['finance']);
 });
-test('hira-price 는 준비중 상태, 나머지 9종은 live', () => {
-  assert.equal(calcs.find((c) => c.id === 'hira-price').widget.status, 'preparing');
-  assert.equal(calcs.filter((c) => c.widget.status === 'live').length, 9);
+test('5종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
+  for (const c of calcs) {
+    assert.equal(c.widget.status, 'live', c.id);
+    assert.equal(c.blog, 'invest', c.id);
+    assert.equal(c.appCategory, 'FinanceApplication', c.id);
+    assert.equal(c.disclaimerKind, 'finance', c.id);
+  }
 });
-test('신규 4종: 기준일(2026)·출처 문구, FAQ 5개 이상, 공식, 관련 계산기가 유효', () => {
-  for (const id of LIFE) {
-    const c = calcs.find((x) => x.id === id);
-    assert.match(c.asOf, /2026년/, `${id} 기준일`);
-    assert.ok(c.faq.length >= 5 && c.formula.length >= 4 && c.questions.length >= 4, id);
-    for (const r of c.related) assert.ok(IDS.includes(r), `${id} related ${r}`);
+test('5종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
+  for (const c of calcs) {
+    assert.ok(c.forWho.length >= 10, `${c.id} forWho`);
+    assert.ok(c.plain.length >= 10, `${c.id} plain`);
+    assert.match(c.asOf, /2026년/, `${c.id} 기준일`);
+    assert.ok(c.faq.length >= 5 && c.formula.length >= 4 && c.questions.length >= 4, c.id);
+    for (const r of c.related) assert.ok(IDS.includes(r), `${c.id} related ${r}`);
   }
   assert.match(calcs.find((c) => c.id === 'salary').asOf, /9\.5%.*7\.19%.*13\.14%.*0\.9%/);
+});
+test('허브에서 분리한 주제(내과·글자수·이미지 도구)가 data/*.json 에 없음', () => {
+  const raw = readFileSync(join(ROOT, 'data/calculators.json'), 'utf8') + readFileSync(join(ROOT, 'data/site.json'), 'utf8');
+  assert.doesNotMatch(raw, REMOVED_TOPIC);
+  assert.equal(site.blogs.health, undefined);
 });
 test('affiliates.json 등 제휴 설정이 존재하지 않음', () => {
   assert.equal(existsSync(join(ROOT, 'config')), false, 'config/ 디렉터리가 있으면 안 됨');
   assert.equal(existsSync(join(ROOT, 'data/affiliates.json')), false);
+});
+test('분리한 도구 5종의 자체 위젯 자산(text-counter·image-tools)은 저장소·dist 에 없음', () => {
+  for (const p of ['assets/tools/text-counter', 'assets/tools/image-tools', 'assets/tools/lib/text-counter.js', 'assets/tools/lib/image-tools.js', 'dist/assets/tools/text-counter', 'dist/assets/tools/image-tools']) {
+    assert.equal(existsSync(join(ROOT, p)), false, p);
+  }
+});
+
+console.log('\n[분리된 기존 경로 — 깨지지 않는 안내 페이지]');
+for (const id of REMOVED) {
+  test(`/${id}/: 안내 페이지만 존재(noindex·canonical 허브·홈 링크), 분리 주제 문구 없음`, () => {
+    const html = read(`${id}/index.html`);
+    assert.match(html, /<meta name="robots" content="noindex,follow">/);
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}">`));
+    assert.match(html, /이 페이지는 더 이상 제공되지 않아요/);
+    assert.ok(html.includes(`href="${SITE_URL}"`), '허브 홈 링크');
+    assert.doesNotMatch(html, REMOVED_TOPIC);
+    assert.equal(existsSync(join(DIST, `assets/tools/${id}`)), false, `dist 위젯 자산 잔존 ${id}`);
+  });
+}
+test('404.html 도 새 정체성의 안내 페이지(찾는 페이지가 없어요 + 허브 링크)', () => {
+  const html = read('404.html');
+  assert.match(html, /찾는 페이지가 없어요/);
+  assert.ok(html.includes(`href="${SITE_URL}"`));
+  assert.doesNotMatch(html, REMOVED_TOPIC);
 });
 
 console.log('\n[robots.txt]');
@@ -88,7 +126,6 @@ test('주요 검색·AI 크롤러를 명시적으로 허용', () => {
   for (const bot of ['Googlebot', 'Bingbot', 'Yeti', 'Daumoa', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai', 'Google-Extended', 'PerplexityBot', 'Perplexity-User', 'CCBot', 'Applebot-Extended', 'Amazonbot', 'meta-externalagent', 'cohere-ai', 'Bytespider']) {
     assert.ok(robots.includes(`User-agent: ${bot}\n`), `${bot} 누락`);
   }
-  // 각 User-agent 그룹은 Allow: / 로 끝나야 함
   for (const grp of robots.split(/\n\n+/).filter((g) => /^User-agent:/m.test(g))) {
     assert.match(grp, /\nAllow: \/\s*$/, `그룹에 Allow 없음:\n${grp}`);
   }
@@ -104,8 +141,9 @@ test('XML 형식과 루트 urlset', () => {
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.match(sitemap, /<\/urlset>\s*$/);
 });
-test('허브 + live 계산기 9종 수록, 준비중(hira-price)은 제외', () => {
-  assert.deepEqual(locs, [SITE_URL, ...IDS.filter((i) => i !== 'hira-price').map((i) => `${SITE_URL}${i}/`)]);
+test('허브 + 계산기 5종만 수록, 분리한 5개 경로는 제외', () => {
+  assert.deepEqual(locs, [SITE_URL, ...IDS.map((i) => `${SITE_URL}${i}/`)]);
+  for (const id of REMOVED) assert.ok(!sitemap.includes(`${id}/`), id);
 });
 test('모든 loc 이 dist 안의 실제 파일로 대응', () => {
   for (const l of locs) {
@@ -120,31 +158,34 @@ test('lastmod 가 YYYY-MM-DD', () => {
 console.log('\n[llms.txt / llms-full.txt]');
 const llms = read('llms.txt');
 const llmsFull = read('llms-full.txt');
-test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션', () => {
+test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션(세금·절세 / 월급·대출 / 블로그 출처 / Optional)', () => {
   assert.match(llms, /^# 계산기 허브\n\n> .+/);
-  for (const h of ['## 투자·절세 계산기', '## 건강·의료비 계산기', '## 실생활 도구', '## 블로그 출처', '## Optional']) assert.ok(llms.includes(h), h);
+  for (const h of ['## 세금·절세 계산기', '## 월급·대출 계산기', '## 블로그 출처', '## Optional']) assert.ok(llms.includes(h), h);
+  assert.ok(!llms.includes('건강·의료비'));
 });
-test('10종 계산기 각각의 이름·URL·요약·공식·질문 예시·블로그 출처 포함', () => {
+test('5종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·블로그 출처 포함', () => {
   for (const c of calcs) {
     assert.ok(llms.includes(`### [${c.title}](${SITE_URL}${c.id}/)`), `${c.id} 제목/URL`);
     assert.ok(llms.includes(c.summary), `${c.id} 요약`);
+    assert.ok(llms.includes(c.forWho), `${c.id} 추천 대상`);
     for (const f of c.formula) assert.ok(llms.includes(f), `${c.id} 공식`);
     for (const q of c.questions) assert.ok(llms.includes(q), `${c.id} 질문 예시`);
     assert.ok(llms.includes(c.cta.url), `${c.id} 블로그 출처`);
     assert.ok(llms.includes(`${SITE_URL}#${c.id}`), `${c.id} 허브 해시 URL`);
   }
-  assert.ok(llms.includes('https://invest-join.tistory.com') && llms.includes('https://health-liver.tistory.com'));
-});
-test('hira-price 는 llms.txt 에 "공개 준비 중"으로 명시', () => {
-  const sec = llms.split('### ').find((s) => s.includes('내과 비급여 시세 비교'));
-  assert.match(sec, /상태: 공개 준비 중/);
+  assert.ok(llms.includes('https://invest-join.tistory.com'));
 });
 test('llms-full.txt 에 모든 FAQ 질문·답변 포함', () => {
   for (const c of calcs) for (const f of c.faq) { assert.ok(llmsFull.includes(f.q), f.q); assert.ok(llmsFull.includes(f.a), f.a.slice(0, 20)); }
 });
-test('llms 파일의 링크는 허용된 호스트만', () => {
-  const allowed = new Set(['choinkue.github.io', 'invest-join.tistory.com', 'health-liver.tistory.com']);
-  for (const m of (llms + llmsFull).matchAll(/https?:\/\/([^/\s)]+)/g)) assert.ok(allowed.has(m[1]), `허용되지 않은 호스트: ${m[1]}`);
+test('llms 파일의 링크는 허용된 호스트만(위젯·투자탐험가)', () => {
+  for (const m of (llms + llmsFull).matchAll(/https?:\/\/([^/\s)]+)/g)) assert.ok(ALLOWED_HOSTS.has(m[1]), `허용되지 않은 호스트: ${m[1]}`);
+});
+test('llms.txt·llms-full.txt·robots.txt·sitemap.xml·404 에 분리 주제 노출 0건', () => {
+  for (const [name, body] of [['llms.txt', llms], ['llms-full.txt', llmsFull], ['robots.txt', robots], ['sitemap.xml', sitemap], ['404.html', read('404.html')]]) {
+    assert.doesNotMatch(body, REMOVED_TOPIC, name);
+    for (const id of REMOVED) assert.ok(!body.includes(id), `${name} 에 ${id}`);
+  }
 });
 
 console.log('\n[HTML · 메타 · JSON-LD]');
@@ -166,9 +207,8 @@ for (const p of pages) {
   test(`${p}: h1 은 정확히 1개`, () => {
     assert.equal((html.match(/<h1[ >]/g) || []).length, 1);
   });
-  test(`${p}: robots meta (${isHub || c.widget.status === 'live' ? 'index' : 'noindex'})`, () => {
-    const live = isHub || c.widget.status === 'live';
-    assert.match(html, live ? /<meta name="robots" content="index,follow/ : /<meta name="robots" content="noindex,follow"/);
+  test(`${p}: robots meta index,follow`, () => {
+    assert.match(html, /<meta name="robots" content="index,follow,max-image-preview:large">/);
   });
   test(`${p}: JSON-LD 파싱 + WebApplication + FAQPage`, () => {
     const g = graph(html);
@@ -177,6 +217,7 @@ for (const p of pages) {
     assert.ok(types.includes('FAQPage'), 'FAQPage');
     const app = g.find((n) => n['@type'] === 'WebApplication');
     assert.equal(app.isAccessibleForFree, true);
+    assert.equal(app.applicationCategory, 'FinanceApplication');
     assert.ok(app.applicationCategory && app.operatingSystem && app.offers && app.name && app.url);
     if (!isHub) {
       assert.ok(types.includes('BreadcrumbList'));
@@ -184,14 +225,15 @@ for (const p of pages) {
     } else {
       assert.ok(types.includes('WebSite') && types.includes('ItemList'));
       assert.equal(g.find((n) => n['@type'] === 'ItemList').numberOfItems, calcs.length);
+      const pubs = [].concat(app.publisher);
+      assert.equal(pubs.length, 1);
+      assert.equal(pubs[0].name, '투자탐험가');
     }
   });
   test(`${p}: FAQPage 질문·답변이 화면에 보이는 FAQ 와 1:1 일치`, () => {
     const faq = graph(html).find((n) => n['@type'] === 'FAQPage');
-    const scope = isHub ? html : html;
-    const vis = [...scope.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map((m) => [textOf(m[1]), textOf(m[2])]);
+    const vis = [...html.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map((m) => [textOf(m[1]), textOf(m[2])]);
     if (isHub) {
-      // 허브: 허브 FAQ 4개(JSON-LD)는 home-view 의 details 앞부분과 일치
       const hubVis = vis.slice(0, faq.mainEntity.length);
       assert.deepEqual(hubVis, faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]));
     } else {
@@ -202,66 +244,109 @@ for (const p of pages) {
   test(`${p}: 제휴·쿠팡·대가성 문구 / sponsored 링크 없음`, () => {
     assert.doesNotMatch(html, BANNED);
   });
+  test(`${p}: 분리 주제(내과·건강노트·글자수·이미지) 노출 0건`, () => {
+    assert.doesNotMatch(html, REMOVED_TOPIC);
+  });
 }
-
-test('허브 HTML 에 10개 패널·10개 카드·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
+test('허브 HTML 에 5개 패널·5개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
   const html = read('index.html');
   for (const id of IDS) {
     assert.ok(html.includes(`id="panel-${id}"`), `panel-${id}`);
     assert.ok(html.includes(`href="${id}/" data-route="#${id}" data-card="${id}"`), `card → 실제 페이지 링크 + data-route #${id}`);
   }
-  const total = (html.match(/<details>/g) || []).length;
-  assert.equal(total, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
+  assert.equal((html.match(/<li data-cat="/g) || []).length, 5);
+  for (const c of calcs) assert.ok(html.includes(`<b>이런 분께 추천해요</b> ${c.forWho.replace(/&/g, '&amp;')}`), `${c.id} 추천 대상`);
+  for (const s of ['계산기 고르기', '숫자 입력', '결과 바로 확인']) assert.ok(html.includes(s), s);
+  assert.equal((html.match(/<details>/g) || []).length, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
+  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 5종 목록)');
 });
-test('각 패널에 YMYL 면책(role=note), CTA(블로그 내부 링크), FAQ, 계산 방식이 있음', () => {
+test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 투자탐험가 하나뿐', () => {
+  const html = read('index.html');
+  for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '입력 정보 저장 안 함', '2026년 현행 세금 기준', site.lawBasis]) assert.ok(html.includes(t), t);
+  const home = html.slice(html.indexOf('id="home-view"'), html.indexOf('id="calc-view"'));
+  const blogs = [...home.matchAll(/href="(https:\/\/invest-join\.tistory\.com[^"]*)"/g)];
+  assert.ok(blogs.length >= 1);
+  assert.doesNotMatch(home, /health-liver|내과|건강노트/);
+});
+test('각 패널에 금융 면책(role=note), CTA(투자탐험가 링크), FAQ, 계산 방식, 쉬운 설명이 있음', () => {
   const html = read('index.html');
   for (const c of calcs) {
     const start = html.indexOf(`id="panel-${c.id}"`);
     const end = html.indexOf('</article>', start);
     const panel = html.slice(start, end);
-    const kind = c.disclaimerKind || (c.category === 'health' ? 'health' : 'finance');
-    assert.ok(panel.includes(`class="block disclaimer ${kind}" role="note"`), `${c.id} 면책`);
+    assert.ok(panel.includes('class="block disclaimer finance" role="note"'), `${c.id} 면책`);
     assert.ok(panel.includes(`class="btn btn-primary cta-main" href="${c.cta.url}"`), `${c.id} CTA`);
     assert.ok(panel.includes('class="block faq"') && panel.includes('class="block how"'), `${c.id} FAQ/공식`);
-    assert.ok(panel.includes({ health: '의료·건강 정보 안내', finance: '투자·세금 정보 안내', general: '이용 안내' }[kind]), `${c.id} 면책 종류`);
-    assert.ok(panel.includes('119') === (c.category === 'health'), `${c.id} 응급 안내는 건강 계열에만`);
+    assert.ok(panel.includes('투자·세금 정보 안내'), `${c.id} 면책 종류`);
+    assert.ok(panel.includes('이런 분께 추천해요'), `${c.id} 추천 대상`);
+    assert.ok(panel.includes(c.plain.replace(/&/g, '&amp;')), `${c.id} 쉬운 설명`);
+    assert.ok(!panel.includes('119'), `${c.id} 응급 안내 없음(의료 아님)`);
   }
 });
 
 console.log('\n[링크 무결성]');
-test('외부 링크는 두 블로그·위젯 호스트만, 블로그 링크는 target=_blank + rel=noopener', () => {
-  const allowed = new Set(['choinkue.github.io', 'invest-join.tistory.com', 'health-liver.tistory.com']);
+test('외부 링크는 위젯·투자탐험가 호스트만, 블로그 링크는 target=_blank + rel=noopener', () => {
   for (const p of pages) {
     const html = read(p);
     for (const m of html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/g)) {
       const host = new URL(m[1]).host;
-      assert.ok(allowed.has(host), `${p}: 허용되지 않은 외부 링크 ${m[1]}`);
+      assert.ok(ALLOWED_HOSTS.has(host), `${p}: 허용되지 않은 외부 링크 ${m[1]}`);
       if (host.endsWith('tistory.com')) assert.ok(/target="_blank" rel="noopener"/.test(m[0]), `${p}: rel 누락 ${m[1]}`);
       assert.ok(!/nofollow|sponsored|ugc/.test(m[0]), `${p}: nofollow/sponsored 금지 ${m[1]}`);
     }
   }
 });
-test('각 계산기 CTA 블로그가 분류와 일치(투자→invest-join, 건강→health-liver)', () => {
+test('모든 계산기 CTA 블로그가 투자탐험가(invest-join.tistory.com)', () => {
   for (const c of calcs) {
-    const want = c.blog === 'health' ? 'health-liver.tistory.com' : 'invest-join.tistory.com';
-    for (const u of [c.cta.url, ...c.cta.more.map((m) => m.url)]) assert.equal(new URL(u).host, want, `${c.id}: ${u}`);
+    for (const u of [c.cta.url, ...c.cta.more.map((m) => m.url)]) assert.equal(new URL(u).host, 'invest-join.tistory.com', `${c.id}: ${u}`);
   }
 });
 test('내부 상대 링크·자산이 모두 dist 에 존재', () => {
   for (const p of pages) {
     const html = read(p);
-    const base = p === 'index.html' ? '' : '../';
     for (const m of html.matchAll(/(?:href|src)="((?:\.\.\/)?(?:assets|llms|sitemap|[a-z-]+\/)[^"#]*)"/g)) {
       const rel = m[1].replace(/^\.\.\//, '');
       if (/^https?:/.test(rel)) continue;
       const target = rel.endsWith('/') ? join(rel, 'index.html') : rel;
       assert.ok(existsSync(join(DIST, target)), `${p}: ${m[1]} 없음`);
     }
-    void base;
   }
 });
 test('.nojekyll·404.html·og.png·favicon 존재', () => {
   for (const f of ['.nojekyll', '404.html', 'assets/og.png', 'assets/favicon.svg', 'assets/css/styles.css', 'assets/js/app.js']) assert.ok(existsSync(join(DIST, f)), f);
+});
+
+console.log('\n[4060 눈높이 — 큰 글씨·큰 터치 영역·명확한 버튼]');
+test('허브 CSS: 본문 18px 이상, 카드 제목 1.3rem 이상, 버튼·스위처·FAQ 48px 이상, 딥 네이비 #0f2942', () => {
+  const css = read('assets/css/styles.css');
+  assert.match(css, /body\s*\{[^}]*font-size:\s*18px/s);
+  const px = (re, label) => { const m = css.match(re); assert.ok(m, label); return parseFloat(m[1]); };
+  assert.ok(px(/\.card-title\s*\{[^}]*font-size:\s*([\d.]+)rem/s, 'card-title') >= 1.3);
+  assert.ok(px(/\.btn\s*\{[^}]*min-height:\s*(\d+)px/s, 'btn') >= 48);
+  assert.ok(px(/\.acc summary\s*\{[^}]*min-height:\s*(\d+)px/s, 'faq summary') >= 48);
+  assert.ok(px(/\.switcher a\s*\{[^}]*min-height:\s*(\d+)px/s, 'switcher') >= 48);
+  assert.ok(px(/\.top-links a\s*\{[^}]*min-height:\s*(\d+)px/s, 'top-links') >= 48);
+  assert.ok(px(/\.card\s*\{[^}]*min-height:\s*(\d+)px/s, 'card') >= 200);
+  assert.ok(css.includes('#0f2942'));
+});
+test('자체 위젯 CSS: 본문 18px, 입력·버튼 52px 이상, 결과 큰 글씨(hero 2rem 이상)', () => {
+  const css = read('assets/tools/tool.css');
+  assert.match(css, /body\.tool\s*\{[^}]*font-size:\s*18px/s);
+  const px = (re, label) => { const m = css.match(re); assert.ok(m, label); return parseFloat(m[1]); };
+  assert.ok(px(/input\[type=number\][^{]*\{[^}]*min-height:\s*(\d+)px/s, 'input') >= 52);
+  assert.ok(px(/\.btn\s*\{[^}]*min-height:\s*(\d+)px/s, 'btn') >= 52);
+  assert.ok(px(/\.seg span\s*\{[^}]*min-height:\s*(\d+)px/s, 'seg') >= 52);
+  assert.ok(px(/\.stat\.hero dd\s*\{[^}]*font-size:\s*([\d.]+)rem/s, 'hero result') >= 2);
+});
+test('자체 위젯 2종에 쉬운 말 보조 설명·단계 번호·결과 요약 문장이 있음', () => {
+  const sal = read('assets/tools/salary/widget.html');
+  const loan = read('assets/tools/loan/widget.html');
+  for (const s of ['1', '2', '결과를 확인하세요', '본인·배우자·부양가족', '자녀 세금 할인', 'IRP(개인형 퇴직연금)', 'result-line']) {
+    assert.ok(sal.includes(s), `salary: ${s}`);
+  }
+  for (const s of ['대출 조건을 넣어 주세요', '결과를 확인하세요', '원리금균등', '매달 원금과 이자를 합쳐', '원금균등', '만기일시', 'result-line']) {
+    assert.ok(loan.includes(s), `loan: ${s}`);
+  }
 });
 
 console.log('\n[배포 워크플로]');
@@ -272,13 +357,13 @@ test('.github/workflows/pages.yml: Pages 배포 구성', () => {
 
 
 /* ------------------------------------------------------------------ */
-// 신규 4종 계산 로직(브라우저와 같은 ES 모듈)을 Node 에서 직접 검증. 기대값은 별도 Python 구현으로 독립 계산한 값.
+// 자체 위젯 2종(salary·loan) 계산 로직(브라우저와 같은 ES 모듈)을 Node 에서 직접 검증.
 const lib = (n) => import(`../assets/tools/lib/${n}.js`);
-const [salaryLib, loanLib, textLib, imageLib] = await Promise.all([lib('salary'), lib('loan'), lib('text-counter'), lib('image-tools')]);
+const [salaryLib, loanLib] = await Promise.all([lib('salary'), lib('loan')]);
 
-console.log('\n[신규 4종: 정적 산출물]');
+console.log('\n[자체 위젯: 정적 산출물]');
 test('독립 페이지·위젯·공통 CSS 가 dist 에 있고 위젯은 noindex, 외부 CDN 없음', () => {
-  for (const id of LIFE) {
+  for (const id of LOCAL) {
     const w = read(`assets/tools/${id}/widget.html`);
     assert.match(w, /<meta name="robots" content="noindex,follow">/);
     assert.ok(w.includes('<link rel="stylesheet" href="../tool.css">'));
@@ -290,37 +375,31 @@ test('독립 페이지·위젯·공통 CSS 가 dist 에 있고 위젯은 noindex
   assert.ok(existsSync(join(DIST, 'assets/tools/tool.css')));
 });
 test('독립 페이지의 iframe 은 ../assets/tools/<id>/widget.html, 허브 패널은 assets/tools/<id>/widget.html', () => {
-  for (const id of LIFE) {
+  for (const id of LOCAL) {
     assert.ok(read(`${id}/index.html`).includes(`src="../assets/tools/${id}/widget.html"`), `${id} page`);
     assert.ok(read('index.html').includes(`data-widget="assets/tools/${id}/widget.html"`), `${id} hub`);
   }
 });
-test('허브 탭 4개(전체 10 / 투자·절세 3 / 건강·의료비 3 / 실생활 도구 4)와 life 카드 4장', () => {
-  const html = read('index.html');
-  const tabs = [...html.matchAll(/data-tab="([a-z]+)"[^>]*>([^<]+) <span class="count">(\d+)<\/span>/g)].map((m) => `${m[2]} ${m[3]}`);
-  assert.deepEqual(tabs, ['전체 10', '투자·절세 3', '건강·의료비 3', '실생활 도구 4']);
-  assert.equal((html.match(/<li data-cat="life">/g) || []).length, 4);
-});
-test('robots.txt·sitemap.xml·llms.txt·llms-full.txt 가 신규 4종 URL 을 포함', () => {
-  for (const id of LIFE) {
-    assert.ok(locs.includes(`${SITE_URL}${id}/`), `sitemap ${id}`);
-    assert.ok(llms.includes(`${SITE_URL}${id}/`) && llmsFull.includes(`${SITE_URL}${id}/`), `llms ${id}`);
-    const ld = graph(read(`${id}/index.html`)).find((n) => n['@type'] === 'WebApplication');
-    assert.equal(ld.url, `${SITE_URL}${id}/`);
-    assert.ok(!('isBasedOn' in ld));
+test('외부 위젯 3종은 각 위젯 URL 을 그대로 iframe src 로 사용', () => {
+  for (const id of TAX) {
+    const c = calcs.find((x) => x.id === id);
+    assert.ok(read('index.html').includes(`data-widget="${WIDGET_URLS[id]}"`), `${id} hub`);
+    const w = read(`${id}/index.html`);
+    assert.ok(w.includes(`src="${WIDGET_URLS[id]}"`), `${id} page src`);
+    assert.ok(!w.includes('src="../assets/tools/'), `${id} page 는 자체 자산이 아님`);
+    void c;
   }
-  assert.ok(robots.includes(`Sitemap: ${SITE_URL}sitemap.xml`));
 });
-test('신규 4종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
-  for (const c of calcs.filter((x) => LIFE.includes(x.id))) {
+test('신규 5종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
+  for (const c of calcs) {
     const html = read(`${c.id}/index.html`);
-    assert.ok(html.includes(`기준: ${c.asOf.replace(/&/g, '&amp;')}`) || html.includes('class="asof"'), `${c.id} 기준일`);
+    assert.ok(html.includes(`기준: ${c.asOf.replace(/&/g, '&amp;')}`), `${c.id} 기준일`);
     assert.equal((html.match(/<details>/g) || []).length, c.faq.length);
     for (const f of c.formula) assert.ok(html.includes(f.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), `${c.id} 공식`);
   }
 });
 
-console.log('\n[신규: 연봉 실수령액·퇴직금 계산 정확성]');
+console.log('\n[연봉 실수령액·퇴직금 계산 정확성]');
 const S = (o) => salaryLib.netSalary({ unit: 'annual', mealTaxFree: true, family: 1, children: 0, ...o });
 const pick = (r) => [r.monthlyGross, r.nps, r.health, r.ltc, r.ei, r.incomeTax, r.localTax, r.net];
 test('연봉 4,000만원·1인·식대 20만원 → 월 실수령 2,944,853원', () => {
@@ -350,7 +429,6 @@ test('2026 요율 상수: 국민연금 4.75%·건강 7.19%·장기요양 13.14%�
   assert.equal(R.health.rate, 0.0719); assert.equal(R.ltc.ofHealth, 0.1314);
   assert.equal(R.ei.employee, 0.009); assert.equal(R.mealTaxFree, 200000);
   assert.equal(R.nps.floor, 410000); assert.equal(R.nps.cap, 6590000);
-  // 상한 적용: 월 1천만원도 국민연금은 659만원 기준
   assert.equal(salaryLib.insurances(10000000).nps, 6590000 * 0.0475 - (6590000 * 0.0475) % 10);
 });
 test('소득세 보조 산식: 근로소득공제·세율·세액공제 한도·자녀세액공제', () => {
@@ -384,7 +462,7 @@ test('퇴직소득세 참고 추정: 퇴직금 17,624,776원·6년 → 158,994�
   assert.equal(salaryLib.retirementTaxEstimate(100000000, 10).serviceDeduction, 15000000);
 });
 
-console.log('\n[신규: 대출 이자 계산 정확성]');
+console.log('\n[대출 이자 계산 정확성]');
 test('1억원·연 4%·12개월: 원리금균등/원금균등/만기일시 월 상환액·총 이자', () => {
   const m = (method) => loanLib.buildSchedule({ principal: 100000000, annualRate: 4, months: 12, method });
   const e = m('equal'), p = m('principal'), b = m('bullet');
@@ -407,60 +485,6 @@ test('금리 0%·입력 검증', () => {
   assert.match(loanLib.validate({ principal: 0, annualRate: 4, months: 12 }), /원금/);
   assert.match(loanLib.validate({ principal: 1, annualRate: 4, months: 0 }), /기간/);
   assert.match(loanLib.validate({ principal: 1, annualRate: 101, months: 12 }), /금리/);
-});
-
-console.log('\n[신규: 글자수·바이트 계산 정확성]');
-test('한글·영문·공백·줄바꿈·이모지: 글자수·단어·줄·UTF-8·EUC-KR·원고지', () => {
-  const r = textLib.analyze('안녕하세요 Hello\n세상😀');
-  assert.deepEqual(r, { withSpaces: 15, noSpaces: 13, words: 3, lines: 2, utf8: 32, euckr: 22, unsupported: 1, manuscript: 1 });
-});
-test('빈 문자열 0, 줄바꿈 \\r\\n 정규화와 2자 옵션, 한자·기호는 CP949 2바이트', () => {
-  assert.deepEqual(textLib.analyze(''), { withSpaces: 0, noSpaces: 0, words: 0, lines: 0, utf8: 0, euckr: 0, unsupported: 0, manuscript: 0 });
-  assert.equal(textLib.analyze('a\r\nb').withSpaces, 3);
-  const two = textLib.analyze('a\r\nb', { newlineAs2: true });
-  assert.equal(two.withSpaces, 4); assert.equal(two.utf8, 4); assert.equal(two.euckr, 4);
-  const k = textLib.analyze('漢字①똠');
-  assert.equal(k.euckr, 8); assert.equal(k.utf8, 3 + 3 + 3 + 3);
-});
-test('원고지 매수: 공백 포함 200자 = 1매, 201자 = 2매', () => {
-  assert.equal(textLib.analyze('가'.repeat(200)).manuscript, 1);
-  assert.equal(textLib.analyze('가'.repeat(201)).manuscript, 2);
-  assert.equal(textLib.analyze('가'.repeat(450)).manuscript, 3);
-});
-
-console.log('\n[신규: 이미지 도구 로직]');
-test('리사이즈: 비율 유지·확대 없음·0 은 제한 없음', () => {
-  assert.deepEqual(imageLib.targetSize(4000, 3000, 1200, 0), { width: 1200, height: 900 });
-  assert.deepEqual(imageLib.targetSize(4000, 3000, 1200, 600), { width: 800, height: 600 });
-  assert.deepEqual(imageLib.targetSize(800, 600, 1200, 1200), { width: 800, height: 600 });
-  assert.deepEqual(imageLib.targetSize(800, 600, 0, 0), { width: 800, height: 600 });
-});
-test('용량 표기·감소율·출력 파일명(중복 번호)', () => {
-  assert.equal(imageLib.formatBytes(1536), '1.5 KB'); assert.equal(imageLib.formatBytes(2 * 1024 * 1024), '2.00 MB'); assert.equal(imageLib.formatBytes(10), '10 B');
-  assert.equal(imageLib.reductionPercent(1000, 250), 75); assert.equal(imageLib.reductionPercent(1000, 1100), -10);
-  const used = new Set();
-  assert.equal(imageLib.outputName('a.PNG', 'webp', used), 'a-min.webp');
-  assert.equal(imageLib.outputName('a.jpg', 'webp', used), 'a-min-2.webp');
-});
-test('ZIP 생성: 구조·CRC32·UTF-8 파일명·내용 왕복 검증', () => {
-  assert.equal(imageLib.crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
-  const files = [{ name: '사진-min.webp', data: Uint8Array.from([1, 2, 3, 4, 5]) }, { name: 'b-min.jpg', data: new TextEncoder().encode('hello zip') }];
-  const z = imageLib.makeZip(files);
-  const dv = new DataView(z.buffer, z.byteOffset, z.byteLength);
-  const eocd = z.length - 22;
-  assert.equal(dv.getUint32(eocd, true), 0x06054b50);
-  assert.equal(dv.getUint16(eocd + 10, true), 2);
-  let off = dv.getUint32(eocd + 16, true);
-  for (const f of files) {
-    assert.equal(dv.getUint32(off, true), 0x02014b50);
-    const crc = dv.getUint32(off + 16, true), size = dv.getUint32(off + 24, true), nlen = dv.getUint16(off + 28, true), lho = dv.getUint32(off + 42, true);
-    assert.equal(new TextDecoder().decode(z.subarray(off + 46, off + 46 + nlen)), f.name);
-    assert.equal(crc, imageLib.crc32(f.data)); assert.equal(size, f.data.length);
-    assert.equal(dv.getUint32(lho, true), 0x04034b50);
-    const dataStart = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
-    assert.deepEqual([...z.subarray(dataStart, dataStart + size)], [...f.data]);
-    off += 46 + nlen;
-  }
 });
 
 console.log(`\n정적 검증: ${passed} 통과, ${failures.length} 실패`);

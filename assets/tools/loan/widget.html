@@ -9,6 +9,12 @@
 </head>
 <body class="tool">
 <main class="tw" id="app">
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 대출 조건을 넣어 주세요</h2>
+  <ul class="plain-list">
+    <li><b>원리금균등</b> 매달 원금과 이자를 합쳐 똑같은 금액으로 갚아요. 매달 내는 돈이 일정해요.</li>
+    <li><b>원금균등</b> 매달 원금을 똑같이 갚아요. 이자는 점점 줄어 총 이자가 가장 적지만 첫 달 부담이 커요.</li>
+    <li><b>만기일시</b> 매달 이자만 내다가 마지막에 원금 전액을 갚아요. 총 이자가 가장 많아요.</li>
+  </ul>
   <form class="box" id="form" novalidate autocomplete="off">
     <div class="grid2">
       <div class="field">
@@ -19,7 +25,7 @@
       <div class="field">
         <label for="rate">연 금리 (%)</label>
         <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="4.5">
-        <small>고정금리·변동금리 현재 적용 금리를 넣으세요.</small>
+        <small>고정금리·변동금리 모두 지금 적용되는 금리를 넣으세요.</small>
       </div>
       <div class="field">
         <label for="term">대출 기간</label>
@@ -30,7 +36,7 @@
         </div>
       </div>
       <div class="field">
-        <span class="lbl" id="m-lbl">월별 스케줄·그래프로 볼 상환 방식</span>
+        <span class="lbl" id="m-lbl">아래 그래프로 자세히 볼 상환 방식</span>
         <div class="seg" role="radiogroup" aria-labelledby="m-lbl">
           <label><input type="radio" name="method" value="equal" checked><span>원리금균등</span></label>
           <label><input type="radio" name="method" value="principal"><span>원금균등</span></label>
@@ -41,11 +47,13 @@
     <p class="err" id="err" role="alert"></p>
   </form>
 
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
   <section id="result" aria-live="polite">
-    <h2>3가지 상환 방식 비교</h2>
+    <p class="result-line" id="loan-line"></p>
+    <h3>3가지 상환 방식 비교</h3>
     <div class="tablewrap">
       <table id="cmp">
-        <thead><tr><th scope="col">방식</th><th scope="col">첫 달 상환액</th><th scope="col">마지막 달 상환액</th><th scope="col">총 이자</th><th scope="col">총 상환액</th></tr></thead>
+        <thead><tr><th scope="col">방식</th><th scope="col">첫 달</th><th scope="col">마지막 달</th><th scope="col">총 이자</th><th scope="col">총 상환액</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -56,10 +64,10 @@
 
     <h3 id="sel-title">월별 원금·이자</h3>
     <div id="chart-month"></div>
-    <p class="legend"><span><i style="background:#163a5f"></i>원금</span><span><i style="background:#f59e0b"></i>이자</span></p>
+    <p class="legend"><span><i style="background:#163a5f"></i>원금</span><span><i style="background:#c9971c"></i>이자</span></p>
 
     <details class="fold" id="sched-fold">
-      <summary>월별 상환 스케줄 펼치기</summary>
+      <summary>매달 상환 스케줄 펼쳐 보기</summary>
       <div>
         <div class="tablewrap" style="max-height:420px;overflow:auto">
           <table id="schedule">

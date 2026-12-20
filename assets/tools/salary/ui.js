@@ -12,7 +12,7 @@ function manHint(v) {
 
 function renderNet() {
   const unit = radio('unit');
-  $('#amount-lbl').textContent = unit === 'annual' ? '연봉 (만원, 세전)' : '월급 (만원, 세전)';
+  $('#amount-lbl').textContent = unit === 'annual' ? '연봉 (만원, 세금 떼기 전)' : '월급 (만원, 세금 떼기 전)';
   $('#amount-hint').textContent = manHint(num('#amount'));
   const p = { amount: Math.round(num('#amount') * 10000), unit, mealTaxFree: $('#meal').checked, family: num('#family'), children: num('#children') };
   const err = validateSalary(p);
@@ -22,17 +22,18 @@ function renderNet() {
   const r = netSalary(p);
   $('#o-net').textContent = won(r.net);
   $('#o-net-y').textContent = won(r.annual.net);
+  $('#net-line').textContent = `세금 떼기 전 ${won(r.monthlyGross)}에서 ${won(r.deductions)}을 떼고, 매달 ${won(r.net)}을 받아요.`;
   const rows = [
-    ['세전 월급', r.monthlyGross, ''],
-    ['└ 비과세 식대', r.meal, 'meal'],
+    ['세전 월급 (떼기 전)', r.monthlyGross, ''],
+    ['└ 비과세 식대 (세금 안 뗌)', r.meal, 'meal'],
     ['국민연금 (4.75%)', r.nps, 'nps'],
     ['건강보험 (3.595%)', r.health, 'health'],
     ['장기요양보험', r.ltc, 'ltc'],
     ['고용보험 (0.9%)', r.ei, 'ei'],
     ['근로소득세 (간이세액)', r.incomeTax, 'tax'],
-    ['지방소득세 (10%)', r.localTax, 'local'],
-    ['공제 합계', r.deductions, 'sum'],
-    ['실수령액', r.net, 'net']
+    ['지방소득세 (소득세의 10%)', r.localTax, 'local'],
+    ['공제 합계 (떼는 돈 총액)', r.deductions, 'sum'],
+    ['실수령액 (받는 돈)', r.net, 'net']
   ];
   const tb = $('#t-net tbody');
   tb.innerHTML = '';
@@ -62,6 +63,7 @@ function renderSev() {
   $('#v-pay').textContent = won(r.pay);
   $('#v-days').textContent = `${n0(r.days)}일`;
   $('#v-avg').textContent = won(r.dailyAvg);
+  $('#sev-line').textContent = `재직 ${n0(r.days)}일 기준 예상 퇴직금은 ${won(r.pay)}이에요.`;
   $('#v-elig').textContent = r.eligible
     ? `계속근로기간 1년 이상이라 법정 퇴직금 대상이에요. (퇴사 직전 3개월 ${r.periodDays}일 · 임금 총액 ${won(r.wage3)}) 주 15시간 미만 근로자는 대상에서 제외됩니다.`
     : '재직일수가 365일 미만이라 법정 퇴직금 지급 대상이 아니에요. 아래 금액은 참고용 환산값입니다(회사 규정에 따라 지급될 수도 있어요).';

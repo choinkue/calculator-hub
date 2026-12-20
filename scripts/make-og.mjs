@@ -9,22 +9,22 @@ const { chromium } = require('playwright');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = `<!doctype html><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}
-body{width:1200px;height:630px;background:#0f2942;color:#fff;font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","WenQuanYi Zen Hei",sans-serif;padding:64px 72px;display:flex;flex-direction:column;justify-content:space-between}
-.k{font-size:28px;color:#9fc2e8;font-weight:700}
-h1{font-size:76px;line-height:1.18;letter-spacing:-.02em;margin-top:18px;font-weight:800}
-h1 b{color:#5eead4}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.c{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:18px 22px;font-size:26px;font-weight:700}
-.c small{display:block;font-size:20px;color:#9fc2e8;font-weight:500;margin-top:4px}
+body{width:1200px;height:630px;background:linear-gradient(135deg,#0f2942 0%,#163a5f 100%);color:#fff;font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","WenQuanYi Zen Hei",sans-serif;padding:58px 68px;display:flex;flex-direction:column;justify-content:space-between}
+.k{font-size:29px;color:#e3c26a;font-weight:800;letter-spacing:.01em}
+h1{font-size:70px;line-height:1.2;letter-spacing:-.02em;margin-top:14px;font-weight:800}
+h1 b{color:#7fe3c4}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.c{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:16px 20px;font-size:25px;font-weight:700}
+.c small{display:block;font-size:19px;color:#b8cfe9;font-weight:500;margin-top:4px}
 </style>
-<div><div class="k">투자탐험가 × 내과 건강노트</div><h1>돈과 건강의 숫자를<br><b>계산기 6종</b>으로 한 번에</h1></div>
+<div><div class="k">투자탐험가 공식 계산기</div><h1>투자·세금·노후자금<br><b>실수령액 계산기 5종</b></h1></div>
 <div class="g">
-<div class="c">금현물·금ETF<small>세후 수익 비교</small></div>
 <div class="c">연금저축·ISA<small>절세 계산기</small></div>
 <div class="c">해외주식<small>양도세·손익통산</small></div>
-<div class="c">건강검진<small>5대 수치 판독</small></div>
-<div class="c">실손보험<small>의료비 공제</small></div>
-<div class="c">내과 비급여<small>시세 비교</small></div>
+<div class="c">금현물·금ETF<small>세후 수익 비교</small></div>
+<div class="c">연봉 실수령액<small>·퇴직금 계산기</small></div>
+<div class="c">대출 이자<small>월 상환액 계산기</small></div>
+<div class="c" style="background:rgba(201,151,28,.22);border-color:rgba(227,194,106,.55)">회원가입 없음<small>숫자만 넣으면 바로 계산</small></div>
 </div>`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

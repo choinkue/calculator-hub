@@ -29,17 +29,17 @@ function el(name, attrs, parent) {
 }
 
 function compareChart(list) {
-  const W = 300, rowH = 30, H = rowH * list.length + 6;
+  const W = 320, rowH = 48, H = rowH * list.length + 8;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': '상환 방식별 총 이자 비교 막대 그래프' });
   const max = Math.max(...list.map((s) => s.totalInterest), 1);
   list.forEach((s, i) => {
     const y = 4 + i * rowH;
-    el('text', { x: 0, y: y + 10, 'font-size': 11, fill: '#163a5f', 'font-weight': 700 }, svg).textContent = s.label;
-    const w = Math.max(2, ((W - 4) * s.totalInterest) / max);
-    el('rect', { x: 0, y: y + 14, width: w, height: 10, rx: 3, fill: i === 0 ? '#163a5f' : i === 1 ? '#0f766e' : '#b45309' }, svg);
-    const t = el('text', { x: Math.min(w + 4, W - 80), y: y + 23, 'font-size': 10, fill: w > W - 90 ? '#fff' : '#1f2937' }, svg);
+    el('text', { x: 0, y: y + 15, 'font-size': 17, fill: '#0f2942', 'font-weight': 800 }, svg).textContent = s.label;
+    const w = Math.max(4, ((W - 4) * s.totalInterest) / max);
+    el('rect', { x: 0, y: y + 21, width: w, height: 16, rx: 4, fill: i === 0 ? '#163a5f' : i === 1 ? '#0d6b54' : '#b45309' }, svg);
+    const t = el('text', { x: Math.min(w + 6, W - 100), y: y + 36, 'font-size': 15, 'font-weight': 700, fill: w > W - 110 ? '#fff' : '#16233a' }, svg);
     t.textContent = won(s.totalInterest);
-    if (w > W - 90) t.setAttribute('x', Math.max(4, w - 90));
+    if (w > W - 110) t.setAttribute('x', Math.max(4, w - 100));
   });
   return svg;
 }
@@ -55,7 +55,7 @@ function monthChart(s) {
     const hp = ((H - 12) * r.principal) / max;
     const hi = ((H - 12) * r.interest) / max;
     el('rect', { x: x.toFixed(2), y: (H - 6 - hp).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hp.toFixed(2), fill: '#163a5f' }, svg);
-    el('rect', { x: x.toFixed(2), y: (H - 6 - hp - hi).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hi.toFixed(2), fill: '#f59e0b' }, svg);
+    el('rect', { x: x.toFixed(2), y: (H - 6 - hp - hi).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hi.toFixed(2), fill: '#c9971c' }, svg);
   });
   el('line', { x1: pad, x2: W - pad, y1: H - 6, y2: H - 6, stroke: '#9fb0c6', 'stroke-width': 1 }, svg);
   return svg;
@@ -83,12 +83,13 @@ function render() {
   const best = list.find((s) => s.totalInterest === minInt);
   const eq = list[0];
   $('#cmp-note').textContent = `총 이자가 가장 적은 방식은 ${best.label}(${won(best.totalInterest)})이고, 원리금균등과 비교해 ${won(eq.totalInterest - best.totalInterest)} 차이입니다. 초록 배경이 총 이자 최소 방식입니다.`;
+  const sel = list.find((s) => s.method === input.method);
+  $('#loan-line').textContent = `원금 ${won(input.principal)}을(를) 연 ${input.annualRate}%로 ${input.months}개월 갚으면, ${sel.label}은 첫 달 ${won(sel.first)}, 총 이자는 ${won(sel.totalInterest)}이에요.`;
 
   const cc = $('#chart-cmp');
   cc.innerHTML = '';
   cc.appendChild(compareChart(list));
 
-  const sel = list.find((s) => s.method === input.method);
   $('#sel-title').textContent = `${sel.label} 월별 원금·이자 (총 ${sel.rows.length}회)`;
   const cm = $('#chart-month');
   cm.innerHTML = '';
