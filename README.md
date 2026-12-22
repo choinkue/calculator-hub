@@ -3,7 +3,7 @@
 **4060 눈높이 투자·세금·노후자금 실수령액 계산기 7종**을 한곳에 모은 정적 웹앱입니다.
 복잡한 세금과 이자를 숫자만 넣으면 바로 계산하고, 회원가입·입력값 저장 없이 무료로 씁니다.
 빌드 도구 없이 Node 스크립트 하나로 `dist/`를 만들고 GitHub Pages로 배포합니다.
-제휴·광고 요소는 없고, CTA는 「투자탐험가」 티스토리 블로그의 관련 글로 가는 **순수 내부 링크**뿐입니다.
+광고·제휴 슬롯은 **기본으로 꺼져 있어** 화면에 아무것도 나오지 않고([설정 방법](#광고제휴-켜기-기본값-꺼짐)), 현재 CTA는 「투자탐험가」 티스토리 블로그의 관련 글 링크뿐입니다.
 
 | # | 계산기 | 분류 | 해시 | 위젯 |
 |---|---|---|---|---|
@@ -54,7 +54,8 @@ npm install                          # 최초 1회
 npx playwright install chromium      # 최초 1회 (로컬에 브라우저가 없을 때)
 npm run build                        # data/*.json → dist/
 npm run serve                        # http://127.0.0.1:4173/
-npm test                             # build + 정적 검증 + Playwright E2E
+npm test                             # 광고 끈 build + 정적 검증 + SEO·링크 + 광고 플래그 + Playwright E2E
+npm run check:release                # 배포용 build(설정 반영) + SEO·sitemap·깨진 링크 점검
 npm run check:live                   # 실제 위젯·블로그 링크 200 확인 (네트워크 필요)
 npm run og                           # OG 이미지(assets/og.png) 재생성
 ```
@@ -66,8 +67,9 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 - `data/calculators.json` — 계산기 7종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
 - `data/site.json` — 사이트 주소, 정체성 문구(제목·부제·3단계·신뢰 배지), 법령 기준일, 금융 면책.
 - `scripts/build.mjs` — 정적 HTML(허브 + 계산기별 독립 페이지 + 내려간 경로 안내 + 404), robots.txt, llms.txt, llms-full.txt, sitemap.xml 생성.
+- `data/monetization.json`, `scripts/monetization.mjs` — 광고·제휴 플래그와 슬롯 컴포넌트.
 - `assets/` — CSS, JS(해시 라우팅·iframe 높이 자동 조절), favicon, OG 이미지.
-- `tests/` — `static.test.mjs`(SEO·GEO·링크·정책·4060 CSS), `e2e.test.mjs`(Playwright 390/1440), `live-check.mjs`(수동 라이브 점검).
+- `tests/` — `static.test.mjs`(SEO·GEO·링크·정책·4060 CSS), `e2e.test.mjs`(Playwright 390/1440), `seo.test.mjs`(배포 산출물 SEO·sitemap·깨진 링크), `monetization.test.mjs`(광고 플래그), `live-check.mjs`(수동 라이브 점검).
 - `.github/workflows/pages.yml` — push 시 `npm test` 통과 후 Pages 배포.
 
 ## 배포 (GitHub Pages)
@@ -82,7 +84,54 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 
 - **기준일·세율 갱신**: 위젯 쪽 설정을 바꾼 뒤 `data/calculators.json`의 `asOf`·`formula`·`faq` 숫자와 `data/site.json`의 `asOf`·`asOfLabel`을 같이 갱신하세요(두 곳이 어긋나면 AI 검색에 낡은 숫자가 인용됩니다).
 - **블로그 글 링크 교체**: `data/calculators.json`의 `cta.url`, `cta.more`만 바꾸면 됩니다. 정적 테스트가 모든 CTA가 `invest-join.tistory.com`(투자탐험가)인지 검사합니다.
+- **검색 제목·설명**: 계산기별 `seoTitle`(45자 이하)·`seoDescription`(110자 이하), 허브는 `data/site.json`의 같은 이름 필드입니다. 페이지끼리 겹치면 테스트가 실패합니다.
+- **함께 많이 쓰는 계산기**: 각 계산기의 `related`에 id 4개를 적습니다(편집 기준 추천이며 이용 통계 기반이 아닙니다).
+- **검색 콘솔 소유확인**: Google Search Console·네이버 서치어드바이저가 주는 메타 태그의 `content` 값을 `data/site.json`의 `verification.google`·`verification.naver`에 넣습니다. 비어 있으면 태그가 출력되지 않습니다.
 - **계산기 추가**: `data/calculators.json`에 항목을 추가하고 `data/site.json`의 `categories` 중 하나(`tax`·`money`)에 맞추면 홈·스위처·sitemap·llms·JSON-LD가 자동으로 따라옵니다.
+
+## 광고·제휴 켜기 (기본값: 꺼짐)
+
+설정은 `data/monetization.json` 한 곳입니다. 꺼져 있으면 빈 박스·광고 스크립트·`ads.txt`가 전혀 만들어지지 않습니다. 켰는데 값이 비었거나 형식이 틀리면 **빌드가 실패**합니다.
+
+### 애드센스
+
+```json
+"adsense": {
+  "enabled": true,
+  "publisherId": "ca-pub-(본인 숫자 16자리)",
+  "slots": { "middle": "(광고 단위 ID 10자리)", "bottom": "" },
+  "privacyPolicyUrl": "https://(개인정보처리방침 글 주소)"
+}
+```
+
+| 위치 | 표시되는 곳 |
+|---|---|
+| `middle` | 계산기 페이지의 FAQ 아래, 계산 방식 위 |
+| `bottom` | “함께 많이 쓰는 계산기” 아래 |
+
+- ID를 비운 위치는 출력되지 않습니다. 광고는 계산기 독립 페이지(`/<id>/`)에만 넣고, 허브의 해시 화면·위젯 iframe·안내·404 페이지에는 넣지 않습니다. 허브에는 사이트 확인용 로더 스크립트만 들어갑니다(애드센스에서 **자동 광고를 켜면** 허브에도 광고가 나올 수 있습니다).
+- 채워지지 않은 광고(`data-ad-status="unfilled"`)는 영역을 숨깁니다. 켜면 푸터에 쿠키 안내 문구가 자동으로 붙습니다.
+- `ads.txt`는 `dist/ads.txt`로 생성되지만 **호스트 루트**(`https://choinkue.github.io/ads.txt`)에 있어야 합니다. `choinkue.github.io` 저장소에 같은 파일을 복사하거나 커스텀 도메인을 연결하세요.
+
+### 제휴 링크
+
+```json
+"affiliate": {
+  "enabled": true,
+  "disclosure": "(대가성 고지 문구 — 제휴사 약관과 표시광고법 기준에 맞게)",
+  "links": [
+    { "label": "상품 이름", "url": "https://(제휴 링크)", "desc": "한 줄 설명(선택)", "calculators": ["loan", "jeonse-loan"] }
+  ]
+}
+```
+
+`calculators`를 생략하면 모든 계산기 페이지에 나옵니다. 링크에는 `rel="sponsored nofollow noopener"`가 붙고 고지 문구가 링크 위에 표시됩니다.
+
+### 적용 순서
+
+1. 값을 넣고 `npm test && npm run check:release` 확인 (`npm test`는 설정과 무관하게 광고를 끈 빌드를 검증합니다).
+2. PR → `main` 머지. 배포 워크플로가 설정을 반영해 다시 빌드한 뒤 SEO·링크를 점검하고 배포합니다.
+3. 끄려면 `enabled`를 `false`로 되돌립니다.
 
 ## SEO·GEO 구성 (티스토리 AI 크롤러 차단 우회)
 

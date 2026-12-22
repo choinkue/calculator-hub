@@ -468,6 +468,27 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
+for (const width of [390, 1440]) {
+  await test(`${width}px: 독립 페이지 7종 하단 “함께 많이 쓰는 계산기” 4개, 가로 넘침 없음, 클릭 이동`, async () => {
+    const { context, newPage } = await newCtx({ width, height: 900 });
+    const page = await newPage();
+    for (const c of calcs) {
+      await page.goto(`${BASE}/${c.id}/`);
+      const cards = page.locator('.related .rel-card');
+      assert.equal(await cards.count(), 4, c.id);
+      const boxes = await cards.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), right: r.right, h: r.height, over: e.scrollWidth - e.clientWidth }; }));
+      for (const b of boxes) assert.ok(b.right <= width && b.h >= 64 && b.over <= 0, `${c.id} ${JSON.stringify(b)}`);
+      assert.equal(new Set(boxes.map((b) => b.x)).size, width === 390 ? 1 : 2, `${c.id} 열 수`);
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(sw <= width, `${c.id} scrollWidth ${sw}`);
+    }
+    await page.goto(`${BASE}/salary/`);
+    await page.click('.related .rel-card >> nth=0');
+    await page.waitForURL(`${BASE}/loan/`);
+    await context.close();
+  });
+}
+
 await test('레이아웃: 카드 열 수 1→2, 모바일 터치 타깃·버튼 라운드 디자인 유지', async () => {
   const cols = {};
   for (const width of [390, 1440]) {

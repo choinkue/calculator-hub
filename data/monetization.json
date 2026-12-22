@@ -1,0 +1,16 @@
+{
+  "adsense": {
+    "enabled": false,
+    "publisherId": "",
+    "slots": {
+      "middle": "",
+      "bottom": ""
+    },
+    "privacyPolicyUrl": ""
+  },
+  "affiliate": {
+    "enabled": false,
+    "disclosure": "",
+    "links": []
+  }
+}

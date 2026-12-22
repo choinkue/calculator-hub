@@ -339,3 +339,15 @@ body {
   .card, .qs-chip { transition: none; }
   .card:hover, .qs-chip:hover { transform: none; }
 }
+
+/* 함께 많이 쓰는 계산기 — 카드 안 긴 제목이 넘치지 않도록 */
+.rel-card { min-width: 0; height: 100%; }
+
+/* 광고·제휴 슬롯 (data/monetization.json 을 켠 빌드에서만 HTML 에 생깁니다) */
+.ad-slot { margin-top: 18px; min-width: 0; overflow: hidden; text-align: center; }
+.ad-slot ins { display: block; }
+.ad-label { font-size: .86rem; color: var(--muted); margin: 0 0 4px; visibility: hidden; }
+.ad-slot:has(ins[data-ad-status="filled"]) .ad-label { visibility: visible; }
+.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.affiliate .disclosure { font-size: .98rem; color: var(--ink); font-weight: 700; }
+.affiliate small { display: block; color: var(--muted); }

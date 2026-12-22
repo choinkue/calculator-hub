@@ -35,6 +35,10 @@ jobs:
       - name: Build and test
         run: npm test
 
+      # npm test 는 광고·제휴를 끈 dist 를 검증합니다. 배포용 dist 는 data/monetization.json 을 반영해 다시 빌드하고 SEO·링크를 재검사합니다.
+      - name: Release build and SEO/link check
+        run: npm run check:release
+
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
 
