@@ -1,4 +1,4 @@
-import { netSalary, validateSalary, severance, validateSeverance, retirementTaxEstimate, won, RATES_2026 } from '../lib/salary.js';
+import { netSalary, validateSalary, severance, validateSeverance, retirementTaxEstimate, won, RATES_2027 } from '../lib/salary.js';
 
 const $ = (s) => document.querySelector(s);
 const radio = (n) => document.querySelector(`input[name=${n}]:checked`).value;
@@ -26,7 +26,7 @@ function renderNet() {
   const rows = [
     ['세전 월급 (떼기 전)', r.monthlyGross, ''],
     ['└ 비과세 식대 (세금 안 뗌)', r.meal, 'meal'],
-    ['국민연금 (4.75%)', r.nps, 'nps'],
+    ['국민연금 (5%)', r.nps, 'nps'],
     ['건강보험 (3.595%)', r.health, 'health'],
     ['장기요양보험', r.ltc, 'ltc'],
     ['고용보험 (0.9%)', r.ei, 'ei'],
@@ -44,7 +44,7 @@ function renderNet() {
     tr.innerHTML = `<td>${label}</td><td data-m>${n0(v)}</td><td data-y>${n0(v * 12)}</td>`;
     tb.appendChild(tr);
   }
-  $('#net-note').textContent = `과세 월급 ${won(r.taxable)} 기준 · 연 소득세 산출세액 ${won(r.detail.annualCalc)}, 과세표준 ${won(r.detail.taxBase)}. 국민연금 기준소득월액은 ${n0(RATES_2026.nps.floor)}~${n0(RATES_2026.nps.cap)}원 범위로 제한됩니다.`;
+  $('#net-note').textContent = `과세 월급 ${won(r.taxable)} 기준 · 연 소득세 산출세액 ${won(r.detail.annualCalc)}, 과세표준 ${won(r.detail.taxBase)}. 국민연금 기준소득월액은 ${n0(RATES_2027.nps.floor)}~${n0(RATES_2027.nps.cap)}원 범위로 제한됩니다.`;
 }
 
 function renderSev() {

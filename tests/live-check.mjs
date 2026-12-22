@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 라이브 점검(네트워크 필요) — 배포 전후 수동 실행용. CI 기본 테스트에는 포함하지 않습니다(외부 사이트 장애로 흔들리지 않도록).
- *   npm run check:live                 위젯 5종(외부 3 + 자체 2) + 투자탐험가 블로그 글 링크 전체
+ *   npm run check:live                 위젯 7종(외부 3 + 자체 4) + 투자탐험가 블로그 글 링크 전체
  *   npm run check:live -- --widgets-only
  *   npm run check:live -- --site       배포된 허브(robots/llms/sitemap)까지
  * 사내망·샌드박스처럼 HTTPS 프록시가 필요한 환경에서는 NODE_USE_ENV_PROXY=1 을 앞에 붙이세요(Node 22.21+).

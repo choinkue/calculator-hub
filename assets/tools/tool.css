@@ -86,3 +86,13 @@ svg.chart { display: block; width: 100%; max-width: 560px; height: auto; }
   .stat.hero { grid-column: span 2; }
 }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+
+/* 초간편 위젯(기초연금·전세대출) — 모든 글자 18px 이상, 원터치 프리셋 */
+body.easy .field + .field { margin-top: 18px; }
+body.easy :is(.field small, .hint, .note, .stat dt) { font-size: 18px; }
+body.easy :is(.field > label, .field > .lbl, .seg span, .err) { font-size: 19px; }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.presets button { min-height: 52px; padding: 0 4px; border: 1.5px solid #9fb0c6; border-radius: 12px; background: #fff; font: inherit; font-size: 18px; font-weight: 800; color: var(--navy); cursor: pointer; }
+.presets button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; }
+body.easy .result-line { font-size: 22px; line-height: 1.5; }
+@media (min-width: 560px) { body.easy .stat.hero { grid-column: span 2; } body.easy .stat.hero:nth-child(3) { grid-column: 1 / -1; } }

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>전세대출 보증비율 70% 한도 간편 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+</head>
+<body class="tool easy">
+<main class="tw" id="app">
+  <p class="note" style="margin:0 0 14px"><strong>70%는 대출 한도가 아니에요.</strong> 빌린 돈 가운데 보증기관이 책임지는 비율이에요. 2027년 1월 1일부터 1주택자에게 적용돼요.</p>
+  <form id="form" novalidate autocomplete="off">
+    <div class="box">
+      <div class="field">
+        <label for="deposit">① 전세보증금 (만원)</label>
+        <input id="deposit" type="number" inputmode="numeric" min="1" step="500" value="30000">
+        <small id="deposit-hint"></small>
+        <div class="presets" role="group" aria-label="전세보증금 빠른 선택">
+          <button type="button" data-v="20000">2억</button>
+          <button type="button" data-v="30000">3억</button>
+          <button type="button" data-v="40000">4억</button>
+          <button type="button" data-v="50000">5억</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="region-lbl">② 전세로 들어갈 집은 어디인가요?</span>
+        <div class="seg big" role="radiogroup" aria-labelledby="region-lbl">
+          <label><input type="radio" name="region" value="capital" checked><span>수도권·규제지역</span></label>
+          <label><input type="radio" name="region" value="other"><span>그 밖의 지역</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+  <div id="res" aria-live="polite">
+    <p class="result-line" id="line"></p>
+    <dl class="stats">
+      <div class="stat hero"><dt>대출 가능액 (참고 최대)</dt><dd id="o-loan">0원</dd></div>
+      <div class="stat hero"><dt>내가 마련할 돈</dt><dd id="o-own">0원</dd></div>
+      <div class="stat hero"><dt id="o-g-label">보증기관이 책임지는 금액</dt><dd id="o-g">0원</dd></div>
+    </dl>
+    <p class="hint" id="detail"></p>
+  </div>
+  <p class="note info">대출 가능액은 보증금의 80%, 최대 2억원으로 가정한 참고값이에요. 실제 한도는 보증기관(HF·HUG·SGI), 은행, 소득, 보유주택에 따라 더 적거나 안 나올 수 있어요. 수도권·규제지역에 집이 있지만 한 번도 살지 않고 세를 준 1주택자는 2027년부터 신규 전세대출 보증이 원칙적으로 제한돼요. 입력값은 저장·전송하지 않아요.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

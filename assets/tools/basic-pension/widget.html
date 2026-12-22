@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>기초연금 예상 수령액 간편 확인기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+</head>
+<body class="tool easy">
+<main class="tw" id="app">
+  <p class="note" style="margin:0 0 14px"><strong>아직 확정 전이에요.</strong> 최대 38만원은 국회 보건복지위원회를 통과한 안이고, 본회의 의결과 시행 시기가 남아 있어요.</p>
+  <form id="form" novalidate autocomplete="off">
+    <div class="box">
+      <div class="field">
+        <span class="lbl" id="hh-lbl">① 누구와 사세요?</span>
+        <div class="seg big" role="radiogroup" aria-labelledby="hh-lbl">
+          <label><input type="radio" name="household" value="single" checked><span>혼자 (단독가구)</span></label>
+          <label><input type="radio" name="household" value="couple"><span>부부 (둘 다 65세 이상)</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="income">② 월 소득인정액 (만원)</label>
+        <input id="income" type="number" inputmode="numeric" min="0" step="10" value="100">
+        <div class="presets" role="group" aria-label="소득인정액 빠른 선택">
+          <button type="button" data-v="0">0원</button>
+          <button type="button" data-v="100">100만</button>
+          <button type="button" data-v="200">200만</button>
+          <button type="button" data-v="300">300만</button>
+        </div>
+        <small>월 소득에 집·예금 같은 재산을 월 소득으로 바꿔 더한 금액이에요. 부부는 두 분 합계를 넣어요.</small>
+      </div>
+      <div class="field">
+        <span class="lbl" id="tier-lbl">③ 내 소득 구간 (모르면 그대로)</span>
+        <div class="seg" role="radiogroup" aria-labelledby="tier-lbl">
+          <label><input type="radio" name="tier" value="unknown" checked><span>잘 몰라요</span></label>
+          <label><input type="radio" name="tier" value="low30"><span>하위 30%</span></label>
+          <label><input type="radio" name="tier" value="mid45"><span>30~45%</span></label>
+          <label><input type="radio" name="tier" value="rest"><span>45~70%</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+  <div id="res" aria-live="polite">
+    <p class="result-line" id="line"></p>
+    <dl class="stats">
+      <div class="stat hero"><dt id="o-label">매달 예상 수령액</dt><dd id="o-pay">0원</dd></div>
+      <div class="stat hero"><dt>현행(올해) 기준이라면</dt><dd id="o-cur">0원</dd></div>
+    </dl>
+    <p class="hint" id="detail"></p>
+  </div>
+  <p class="note info">선정기준액은 2027년 고시 전이라 2026년 값(단독 247만원, 부부 395만2천원)을 썼어요. 국민연금을 많이 받으면 줄어들 수 있고, 공무원·사학·군인연금 수급자와 배우자는 대상에서 제외돼요. 정확한 금액은 복지로 모의계산이나 국민연금공단(국번 없이 1355)에서 확인하세요. 입력값은 저장·전송하지 않아요.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

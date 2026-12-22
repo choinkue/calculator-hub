@@ -1,11 +1,12 @@
 /* 연봉 실수령액·퇴직금 계산 로직 (브라우저·Node 공용, 의존성 없음)
  *
- * 기준: 2026년(기준일 2026-12-19). 요율·한도는 아래 RATES_2026 한 곳에만 둔다.
- *  - 국민연금: 보험료율 9.5%(근로자 4.75%) — 국민연금법 부칙(2025.4.2. 법률 제20903호) 제4조,
+ * 기준: 2027년 1월 급여(확인일 2026-12-22). 요율·한도는 아래 RATES_2027 한 곳에만 둔다.
+ *  - 국민연금: 보험료율 10.0%(근로자 5.0%) — 국민연금법 부칙(2025.4.2. 법률 제20903호) 제4조,
  *    기준소득월액 하한 41만원·상한 659만원(2026.7.1.~2027.6.30. 적용, 보건복지부 고시)
- *  - 건강보험: 7.19%(근로자 50%), 월 보험료 상한 9,183,480원(보건복지부 고시)
- *  - 장기요양: 건강보험료의 13.14%(소득 대비 0.9448%) — 근로자 50%
- *  - 고용보험(실업급여): 근로자 0.9% (보험료징수법 시행령 제12조, 실업급여 1.8%의 절반)
+ *  - 건강보험: 7.19%(근로자 50%), 월 보험료 상한 9,183,480원(2026년 고시값, 2027년 고시 확인 필요)
+ *  - 장기요양: 건강보험료의 13.90%(소득 대비 0.9994%) — 근로자 50%
+ *  - 고용보험(실업급여): 근로자 0.9% (보험료징수법 시행령 제12조, 실업급여 1.8%의 절반).
+ *    1.0%(총 2.0%) 인상 시행령은 입법예고 단계라 확정 공포 후 반영한다
  *  - 근로소득세: 소득세법 시행령 별표2(근로소득 간이세액표) 산정 방식 — 근로소득공제·기본공제·연금보험료공제·
  *    특별소득공제 정액 산식·세율·근로소득세액공제를 차례로 적용해 연 세액을 만든 뒤 12로 나눔
  *  - 지방소득세: 소득세의 10%
@@ -13,11 +14,11 @@
  *
  * 실제 원천징수는 국세청 간이세액표(급여 구간 중간값 기준 조견표)로 하므로 이 계산과 수천 원 차이가 날 수 있다.
  */
-export const RATES_2026 = {
-  asOf: '2026-12-19',
-  nps: { rate: 0.095, employee: 0.0475, floor: 410000, cap: 6590000 },
+export const RATES_2027 = {
+  asOf: '2026-12-22',
+  nps: { rate: 0.1, employee: 0.05, floor: 410000, cap: 6590000 },
   health: { rate: 0.0719, capTotal: 9183480 },
-  ltc: { ofHealth: 0.1314 },
+  ltc: { ofHealth: 0.139 },
   ei: { employee: 0.009 },
   localTax: 0.1,
   mealTaxFree: 200000
@@ -28,13 +29,13 @@ const floor10 = (n) => Math.floor(n / 10) * 10;
 /** 월 과세급여(비과세 제외)로 4대보험 근로자 부담분 계산 */
 export function insurances(monthlyTaxable) {
   const w = Math.max(0, monthlyTaxable);
-  const base = Math.min(RATES_2026.nps.cap, Math.max(RATES_2026.nps.floor, Math.floor(w / 1000) * 1000));
-  const nps = w === 0 ? 0 : floor10(base * RATES_2026.nps.employee);
-  const healthTotal = Math.min(RATES_2026.health.capTotal, floor10(w * RATES_2026.health.rate));
+  const base = Math.min(RATES_2027.nps.cap, Math.max(RATES_2027.nps.floor, Math.floor(w / 1000) * 1000));
+  const nps = w === 0 ? 0 : floor10(base * RATES_2027.nps.employee);
+  const healthTotal = Math.min(RATES_2027.health.capTotal, floor10(w * RATES_2027.health.rate));
   const health = floor10(healthTotal / 2);
-  const ltcTotal = floor10(healthTotal * RATES_2026.ltc.ofHealth);
+  const ltcTotal = floor10(healthTotal * RATES_2027.ltc.ofHealth);
   const ltc = floor10(ltcTotal / 2);
-  const ei = floor10(w * RATES_2026.ei.employee);
+  const ei = floor10(w * RATES_2027.ei.employee);
   return { nps, health, ltc, ei, total: nps + health + ltc + ei };
 }
 
@@ -112,11 +113,11 @@ export function netSalary(p) {
   const err = validateSalary(p);
   if (err) throw new Error(err);
   const monthlyGross = Math.floor(p.unit === 'annual' ? p.amount / 12 : p.amount);
-  const meal = p.mealTaxFree ? Math.min(RATES_2026.mealTaxFree, monthlyGross) : 0;
+  const meal = p.mealTaxFree ? Math.min(RATES_2027.mealTaxFree, monthlyGross) : 0;
   const taxable = monthlyGross - meal;
   const ins = insurances(taxable);
   const it = monthlyIncomeTax({ monthlyTaxable: taxable, family: p.family, children: p.children, pension: ins.nps });
-  const local = floor10(it.tax * RATES_2026.localTax);
+  const local = floor10(it.tax * RATES_2027.localTax);
   const deductions = ins.total + it.tax + local;
   const net = monthlyGross - deductions;
   return {
