@@ -1,5 +1,5 @@
 import { compareAll, validate, won } from '../lib/loan.js';
-import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools } from '../lib/friendly.js';
+import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
 
 const $ = (s) => document.querySelector(s);
@@ -14,6 +14,7 @@ const EXAMPLES = {
   'loan-credit': { principal: 3000, rate: 6, term: 5, unit: 'years', method: 'equal' }
 };
 let lastResult = null;
+const compare = createCompare('loan', document.querySelector('#cmp-prev'), won);
 
 function read() {
   const unit = radio('unit');
@@ -47,10 +48,11 @@ function compareChart(list) {
     const y = 4 + i * rowH;
     el('text', { x: 0, y: y + 15, 'font-size': 17, fill: '#0f2942', 'font-weight': 800 }, svg).textContent = s.label;
     const w = Math.max(4, ((W - 4) * s.totalInterest) / max);
-    el('rect', { x: 0, y: y + 21, width: w, height: 16, rx: 4, fill: i === 0 ? '#1d4f91' : i === 1 ? '#0d6b54' : '#c98a1b' }, svg);
+    el('rect', { x: 0, y: y + 21, width: w, height: 16, rx: 4, fill: i === 0 ? '#1d4f91' : i === 1 ? '#118a6b' : '#d9480f' }, svg);
     const t = el('text', { x: Math.min(w + 6, W - 100), y: y + 36, 'font-size': 15, 'font-weight': 700, fill: w > W - 110 ? '#fff' : '#16233a' }, svg);
     t.textContent = won(s.totalInterest);
-    if (w > W - 110) t.setAttribute('x', Math.max(4, w - 100));
+    // 긴 막대는 금액을 막대 안쪽 오른쪽 끝에 붙여 잘리지 않게 합니다.
+    if (w > W - 110) { t.setAttribute('x', w - 6); t.setAttribute('text-anchor', 'end'); }
   });
   return svg;
 }
@@ -66,7 +68,7 @@ function monthChart(s) {
     const hp = ((H - 12) * r.principal) / max;
     const hi = ((H - 12) * r.interest) / max;
     el('rect', { x: x.toFixed(2), y: (H - 6 - hp).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hp.toFixed(2), fill: '#1d4f91' }, svg);
-    el('rect', { x: x.toFixed(2), y: (H - 6 - hp - hi).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hi.toFixed(2), fill: '#c9971c' }, svg);
+    el('rect', { x: x.toFixed(2), y: (H - 6 - hp - hi).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hi.toFixed(2), fill: '#d9480f' }, svg);
   });
   el('line', { x1: pad, x2: W - pad, y1: H - 6, y2: H - 6, stroke: '#9fb0c6', 'stroke-width': 1 }, svg);
   return svg;
@@ -111,6 +113,13 @@ function render() {
   $('#loan-ratio-bar').setAttribute('aria-label', `첫 달 상환액 ${won(firstRow.payment)} 중 원금 ${prinPct.toFixed(1)}%, 이자 ${intPct.toFixed(1)}%`);
 
   $('#action-loan').textContent = `총 이자를 가장 줄이려면 ${best.label}(${won(best.totalInterest)})이에요. 첫 달 부담이 커도 괜찮으면 ${best.label}, 매달 같은 금액이 편하면 원리금균등을 고르세요.`;
+
+  $('#o-total').textContent = won(sel.totalPayment);
+  $('#o-share').textContent = ((sel.totalInterest / input.principal) * 100).toFixed(1) + '%';
+  $('#f-principal').textContent = won(input.principal);
+  $('#f-interest').textContent = '+' + won(sel.totalInterest);
+  $('#f-total').textContent = won(sel.totalPayment);
+  compare.update({ value: sel.first, text: `첫 달 ${won(sel.first)}`, input: `${won(input.principal)} · 연 ${input.annualRate}% · ${input.months}개월 · ${sel.label}` });
 
   const cc = $('#chart-cmp');
   cc.innerHTML = '';
@@ -175,6 +184,7 @@ function applyExample(id) {
   const ex = EXAMPLES[id];
   if (!ex) return;
   applyState(ex);
+  compare.touch();
   save();
   syncExampleChips();
   render();
@@ -183,6 +193,7 @@ function applyExample(id) {
 function reset() {
   applyState(DEFAULTS);
   clearSaved(KEY);
+  compare.clear();
   $('#restored').hidden = true;
   save();
   syncExampleChips();
@@ -199,7 +210,7 @@ function summary() {
   ].join('\n');
 }
 
-$('#form').addEventListener('input', () => { render(); syncSliders(); syncExampleChips(); save(); });
+$('#form').addEventListener('input', () => { compare.touch(); render(); syncSliders(); syncExampleChips(); save(); });
 $('#form').addEventListener('submit', (e) => e.preventDefault());
 document.querySelectorAll('.example-chip').forEach((b) => b.addEventListener('click', () => applyExample(b.dataset.example)));
 $('#term-minus').addEventListener('click', () => {

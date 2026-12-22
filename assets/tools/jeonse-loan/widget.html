@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <title>전세대출 보증비율 70% 한도 간편 계산기 (위젯)</title>
 <link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
 </head>
 <body class="tool easy">
 <main class="tw" id="app">
@@ -55,12 +56,32 @@
     <p class="err" id="err" role="alert"></p>
   </form>
   <div id="res" aria-live="polite">
-    <p class="result-line" id="line"></p>
-    <dl class="stats">
-      <div class="stat hero"><dt>대출 가능액 (참고 최대)</dt><dd id="o-loan">0원</dd></div>
-      <div class="stat hero"><dt>내가 마련할 돈</dt><dd id="o-own">0원</dd></div>
-      <div class="stat hero"><dt id="o-g-label">보증기관이 책임지는 금액</dt><dd id="o-g">0원</dd></div>
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt>대출 가능액 (참고 최대)</dt><dd id="o-loan">0원</dd></div></dl>
+      <p class="result-line" id="line"></p>
+      <button type="button" class="btn copy" id="copy-jeonse">결과 요약 복사 (가족에게 공유)</button>
+      <p class="copy-msg" id="copy-jeonse-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+
+    <h3 class="sec-title">핵심 숫자 한눈에</h3>
+    <dl class="tiles">
+      <div class="tile"><dt>내가 마련할 돈</dt><dd id="o-own">0원</dd></div>
+      <div class="tile"><dt id="o-g-label">보증기관이 책임지는 금액</dt><dd id="o-g">0원</dd></div>
+      <div class="tile"><dt>은행 부담 금액</dt><dd id="o-un">0원</dd></div>
     </dl>
+
+    <div class="ratio-card">
+      <p class="ratio-title">전세보증금은 이렇게 채워요</p>
+      <div class="ratio-bar" role="img" id="deposit-bar" aria-label="전세보증금 중 대출과 내 돈 비율">
+        <span class="rb-blue" id="bar-loan" style="width:67%"></span>
+        <span class="rb-gold" id="bar-own" style="width:33%"></span>
+      </div>
+      <p class="ratio-legend">
+        <span><i class="rb-blue"></i>대출 <b id="loan-pct">-</b></span>
+        <span><i class="rb-gold"></i>내 돈 <b id="own-pct">-</b></span>
+      </p>
+    </div>
 
     <div class="ratio-card">
       <p class="ratio-title">대출금 중 보증기관과 은행이 책임지는 비율</p>
@@ -69,8 +90,8 @@
         <span class="rb-gold" id="bar-unguaranteed" style="width:30%"></span>
       </div>
       <p class="ratio-legend">
-        <span><i style="background:#0d6b54"></i>보증기관 책임 <b id="guaranteed-pct">70%</b></span>
-        <span><i style="background:#d39a2a"></i>은행 부담 <b id="unguaranteed-pct">30%</b></span>
+        <span><i class="rb-green"></i>보증기관 책임 <b id="guaranteed-pct">70%</b></span>
+        <span><i class="rb-gold"></i>은행 부담 <b id="unguaranteed-pct">30%</b></span>
       </p>
     </div>
 
@@ -82,15 +103,17 @@
       </ul>
     </div>
 
+    <h3 class="sec-title">확인 순서</h3>
+    <ol class="flow">
+      <li><span>전세보증금</span><b id="f-deposit">-</b></li>
+      <li><span>대출 참고액 빼기</span><b id="f-loan">-</b></li>
+      <li class="end"><span>내가 마련할 돈</span><b id="f-own">-</b></li>
+    </ol>
+
     <div class="action-guide">
       <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
       <p id="action-jeonse">결과를 불러오는 중이에요…</p>
     </div>
-
-    <div class="result-actions">
-      <button type="button" class="btn" id="copy-jeonse">요약 복사 (가족에게 공유)</button>
-    </div>
-    <p class="copy-msg" id="copy-jeonse-msg" role="status"></p>
 
     <p class="hint" id="detail"></p>
   </div>

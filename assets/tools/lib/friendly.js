@@ -60,6 +60,65 @@ export function copyText(text) {
   return Promise.resolve(fallbackCopy(text));
 }
 
+/* 버튼 바로 위에 잠깐 뜨는 알림. iframe 은 내용 높이만큼 길어서 화면 고정(fixed) 대신 버튼 기준으로 띄웁니다. */
+function toast(anchor, text) {
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.setAttribute('aria-hidden', 'true'); // 같은 안내를 role=status 문구가 읽어 줍니다
+  t.textContent = text;
+  document.body.appendChild(t);
+  const r = anchor.getBoundingClientRect();
+  t.style.top = Math.max(4, r.top + window.scrollY - t.offsetHeight - 8) + 'px';
+  setTimeout(() => t.remove(), 2200);
+}
+
+/* '이전 계산값과 비교' — 지난번에 마지막으로 계산한 값을 기준으로 지금 값과의 차이를 보여 줍니다.
+ * 사용자가 직접 입력한 뒤(touch)에만 저장해, 기본 예시 값이 "이전 값"이 되지 않게 합니다. */
+export function createCompare(name, box, format) {
+  const key = PREFIX + 'last:' + name;
+  let base = loadSaved('last:' + name);
+  let touched = false;
+  const line = (label, snap, cls) => {
+    const d = document.createElement('div');
+    d.className = 'cmp-col ' + cls;
+    for (const [tag, text] of [['span', label], ['b', snap.text], ['small', snap.input]]) {
+      const n = document.createElement(tag);
+      n.textContent = text;
+      d.appendChild(n);
+    }
+    return d;
+  };
+  return {
+    touch() { touched = true; },
+    update(cur) {
+      if (touched) saveState('last:' + name, cur);
+      if (!box) return;
+      if (!base || typeof base.value !== 'number') { box.hidden = true; return; }
+      const diff = cur.value - base.value;
+      box.textContent = '';
+      const title = document.createElement('p');
+      title.className = 'cmp-title';
+      title.textContent = '이전 계산값과 비교';
+      const cols = document.createElement('div');
+      cols.className = 'cmp-cols';
+      cols.append(line('지난번', base, 'was'), line('지금', cur, 'now'));
+      const delta = document.createElement('p');
+      delta.className = 'cmp-delta';
+      delta.textContent = diff === 0 ? '지난번과 같은 금액이에요.' : `지난번보다 ${format(Math.abs(diff))} ${diff > 0 ? '늘었어요 ▲' : '줄었어요 ▼'}`;
+      box.append(title, cols, delta);
+      box.hidden = false;
+    },
+    clear() {
+      base = null;
+      touched = false;
+      try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+      if (box) box.hidden = true;
+    }
+  };
+}
+
 export function flashCopied(btn, msgEl, ok) {
   if (msgEl) {
     msgEl.textContent = ok
@@ -67,6 +126,7 @@ export function flashCopied(btn, msgEl, ok) {
       : '복사가 잘 안 됐어요. 한 번 더 눌러 주세요.';
   }
   if (btn) {
+    toast(btn, ok ? '요약이 복사됐어요' : '복사하지 못했어요');
     const orig = btn.dataset.label || btn.textContent;
     btn.dataset.label = orig;
     btn.textContent = ok ? '복사됐어요 ✓' : '다시 눌러 주세요';

@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <title>연봉 실수령액·퇴직금 계산기 (위젯)</title>
 <link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
 </head>
 <body class="tool">
 <main class="tw" id="app">
@@ -79,33 +80,55 @@
 
     <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
     <div id="res-net" aria-live="polite">
-      <dl class="stats">
-        <div class="stat hero"><dt>매달 받는 실수령액 (예상)</dt><dd id="o-net">0원</dd></div>
-        <div class="stat hero"><dt>1년 실수령액 (예상)</dt><dd id="o-net-y">0원</dd></div>
+      <div class="result-hero">
+        <dl class="stats"><div class="stat hero"><dt>매달 받는 실수령액 (예상)</dt><dd id="o-net">0원</dd></div></dl>
+        <p class="result-line" id="net-line"></p>
+        <button type="button" class="btn copy" id="copy-net">결과 요약 복사 (가족·지인에게 공유)</button>
+        <p class="copy-msg" id="copy-net-msg" role="status"></p>
+      </div>
+      <div class="compare" id="cmp-net" hidden></div>
+
+      <h3 class="sec-title">핵심 숫자 한눈에</h3>
+      <dl class="tiles">
+        <div class="tile"><dt>1년 실수령액</dt><dd id="o-net-y">0원</dd></div>
+        <div class="tile"><dt>매달 떼는 돈</dt><dd id="o-ded">0원</dd></div>
+        <div class="tile"><dt>실수령 비율</dt><dd id="o-rate">0%</dd></div>
       </dl>
-      <p class="result-line" id="net-line"></p>
 
       <div class="ratio-card">
-        <p class="ratio-title">세전 월급에서 실수령과 공제 비율</p>
-        <div class="ratio-bar" role="img" id="net-ratio-bar" aria-label="세전 월급 대비 실수령과 공제 비율">
-          <span class="rb-blue" id="net-ratio-net" style="width:90%"></span>
-          <span class="rb-gold" id="net-ratio-ded" style="width:10%"></span>
+        <p class="ratio-title">세전 월급은 이렇게 나뉘어요</p>
+        <div class="ratio-bar" role="img" id="net-ratio-bar" aria-label="세전 월급 구성 비율">
+          <span class="rb-blue" id="net-ratio-net" style="width:88%"></span>
+          <span class="rb-gold" id="net-ratio-ins" style="width:9%"></span>
+          <span class="rb-green" id="net-ratio-tax" style="width:3%"></span>
         </div>
         <p class="ratio-legend">
-          <span><i class="rb-blue" style="background:#1d4f91"></i>실수령 <b id="net-ratio-net-pct">0%</b></span>
-          <span><i style="background:#d39a2a"></i>공제(보험·세금) <b id="net-ratio-ded-pct">0%</b></span>
+          <span><i class="rb-blue"></i>실수령 <b id="net-ratio-net-pct">0%</b></span>
+          <span><i class="rb-gold"></i>4대보험 <b id="net-ratio-ins-pct">0%</b></span>
+          <span><i class="rb-green"></i>세금 <b id="net-ratio-tax-pct">0%</b></span>
         </p>
       </div>
+
+      <div class="bar-card">
+        <p class="ratio-title">세전과 실수령 비교 (매달)</p>
+        <ul class="bar-rows">
+          <li class="bar-row is-gross"><span class="bar-label">세전</span><span class="bar-track"><i style="width:100%"></i></span><span class="bar-val" id="bar-gross-val">-</span></li>
+          <li class="bar-row"><span class="bar-label">실수령</span><span class="bar-track"><i id="bar-net" style="width:88%"></i></span><span class="bar-val" id="bar-net-val">-</span></li>
+        </ul>
+      </div>
+
+      <h3 class="sec-title">단계별 요약</h3>
+      <ol class="flow">
+        <li><span>세전 월급</span><b id="f-gross">-</b></li>
+        <li><span>4대보험 빼기</span><b id="f-ins">-</b></li>
+        <li><span>소득세·지방세 빼기</span><b id="f-tax">-</b></li>
+        <li class="end"><span>통장에 들어오는 돈</span><b id="f-net">-</b></li>
+      </ol>
 
       <div class="action-guide">
         <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
         <p id="action-net">결과를 불러오는 중이에요…</p>
       </div>
-
-      <div class="result-actions">
-        <button type="button" class="btn" id="copy-net">요약 복사 (가족·지인에게 공유)</button>
-      </div>
-      <p class="copy-msg" id="copy-net-msg" role="status"></p>
 
       <p class="note info">2027년 1월부터 국민연금은 5%, 장기요양보험은 건강보험료의 13.9%예요. 고용보험은 현행 0.9%로 계산했어요(1.0% 인상은 시행령 개정 전).</p>
       <h3>매달 떼는 돈과 받는 돈 (2027년 기준)</h3>
@@ -170,12 +193,20 @@
 
     <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
     <div id="res-sev" aria-live="polite">
-      <dl class="stats">
-        <div class="stat hero"><dt>예상 퇴직금 (세금 떼기 전)</dt><dd id="v-pay">0원</dd></div>
-        <div class="stat"><dt>재직일수</dt><dd id="v-days">0일</dd></div>
-        <div class="stat"><dt>1일 평균임금</dt><dd id="v-avg">0원</dd></div>
+      <div class="result-hero">
+        <dl class="stats"><div class="stat hero"><dt>예상 퇴직금 (세금 떼기 전)</dt><dd id="v-pay">0원</dd></div></dl>
+        <p class="result-line" id="sev-line"></p>
+        <button type="button" class="btn copy" id="copy-sev">결과 요약 복사 (가족·지인에게 공유)</button>
+        <p class="copy-msg" id="copy-sev-msg" role="status"></p>
+      </div>
+      <div class="compare" id="cmp-sev" hidden></div>
+
+      <h3 class="sec-title">핵심 숫자 한눈에</h3>
+      <dl class="tiles">
+        <div class="tile"><dt>재직일수</dt><dd id="v-days">0일</dd></div>
+        <div class="tile"><dt>1일 평균임금</dt><dd id="v-avg">0원</dd></div>
+        <div class="tile"><dt>세후 수령(추정)</dt><dd id="v-net">0원</dd></div>
       </dl>
-      <p class="result-line" id="sev-line"></p>
 
       <div class="ratio-card">
         <p class="ratio-title">퇴직금에서 세후 수령과 세금 비율</p>
@@ -184,8 +215,8 @@
           <span class="rb-gold" id="sev-ratio-tax" style="width:1%"></span>
         </div>
         <p class="ratio-legend">
-          <span><i style="background:#0d6b54"></i>세후 수령 <b id="sev-ratio-net-pct">0%</b></span>
-          <span><i style="background:#d39a2a"></i>퇴직소득세 <b id="sev-ratio-tax-pct">0%</b></span>
+          <span><i class="rb-green"></i>세후 수령 <b id="sev-ratio-net-pct">0%</b></span>
+          <span><i class="rb-gold"></i>퇴직소득세 <b id="sev-ratio-tax-pct">0%</b></span>
         </p>
       </div>
 
@@ -193,11 +224,6 @@
         <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
         <p id="action-sev">결과를 불러오는 중이에요…</p>
       </div>
-
-      <div class="result-actions">
-        <button type="button" class="btn" id="copy-sev">요약 복사 (가족·지인에게 공유)</button>
-      </div>
-      <p class="copy-msg" id="copy-sev-msg" role="status"></p>
 
       <p class="note info" id="v-elig"></p>
       <h3>퇴직소득세 참고 추정</h3>

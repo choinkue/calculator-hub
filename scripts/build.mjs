@@ -10,6 +10,10 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadMonetization } from './monetization.mjs';
+import { netSalary, won } from '../assets/tools/lib/salary.js';
+import { compareAll } from '../assets/tools/lib/loan.js';
+import { basicPension } from '../assets/tools/lib/basic-pension.js';
+import { jeonseLoan, manwon } from '../assets/tools/lib/jeonse.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // OUT_DIR·MONETIZATION_CONFIG 는 테스트용 재정의. --no-monetization 은 설정과 무관하게 광고·제휴를 끈 빌드(npm test 기준).
@@ -46,26 +50,58 @@ const REMOVED_PAGES = ['health-checkup', 'medical-cost', 'hira-price', 'text-cou
 
 // 첫 화면 생활 예시 칩 — 누르면 계산기 패널을 열고 iframe 위젯에 예시 값을 postMessage 로 채웁니다.
 const QUICK_EXAMPLES = [
-  { calc: 'salary', ex: 'salary-5000', ico: '💼', label: '연봉 5,000만 원 직장인' },
-  { calc: 'gold-tax', ex: 'gold-1000', ico: '🪙', label: '금 1,000만 원 투자' },
-  { calc: 'basic-pension', ex: 'pension-couple', ico: '👵', label: '은퇴 후 기초연금 부부' },
-  { calc: 'tax-saver', ex: 'tax-900', ico: '🏦', label: '연금저축 900만 원 꽉 채우기' },
-  { calc: 'us-stock-tax', ex: 'us-1500', ico: '📈', label: '해외주식 1,500만 원 수익' },
-  { calc: 'loan', ex: 'loan-1eok', ico: '🏠', label: '1억 원 30년 주택담보대출' },
-  { calc: 'jeonse-loan', ex: 'jeonse-3eok', ico: '🔑', label: '전세보증금 3억 원' }
+  { calc: 'salary', ex: 'salary-5000', label: '연봉 5,000만 원 직장인' },
+  { calc: 'gold-tax', ex: 'gold-1000', label: '금 1,000만 원 투자' },
+  { calc: 'basic-pension', ex: 'pension-couple', label: '은퇴 후 기초연금 부부' },
+  { calc: 'tax-saver', ex: 'tax-900', label: '연금저축 900만 원 꽉 채우기' },
+  { calc: 'us-stock-tax', ex: 'us-1500', label: '해외주식 1,500만 원 수익' },
+  { calc: 'loan', ex: 'loan-1eok', label: '1억 원 30년 주택담보대출' },
+  { calc: 'jeonse-loan', ex: 'jeonse-3eok', label: '전세보증금 3억 원' }
 ];
 
+// 계산기별 맞춤 아이콘(32×32 선 그림). 키는 data/calculators.json 의 icon 값입니다.
 const ICONS = {
-  gold: '<circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9M9.5 8.5h4a1.8 1.8 0 0 1 0 3.5h-4m0 0h4.4a1.8 1.8 0 0 1 0 3.5H9.5"/>',
-  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/>',
-  wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>',
-  pension: '<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>',
-  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
-  bank: '<path d="M3 9l9-5 9 5z"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/>'
+  // 연금저축·ISA: 저금통
+  shield: '<path d="M6 17c0-5 4.500-8 10-8 2 0 3.800.4 5.200 1.2L26 8v5c1 1 1.700 2.2 2 3.500h2v5h-2.500c-.8 1.4-2 2.600-3.500 3.4V28h-4v-2.200h-6V28H10v-3.400C7.500 22.800 6 20 6 17z"/><path d="M13 13.500h6"/><circle cx="23" cy="16" r=".6"/><path d="M6 16c-2 0-3-1-3-3"/>',
+  // 해외주식: 지구본과 상승선
+  chart: '<circle cx="13" cy="19" r="9"/><path d="M4 19h18M13 10c-6 6-6 12 0 18 6-6 6-12 0-18"/><path d="M19 9l4 3 6-7M24 5h5v5"/>',
+  // 금: 금괴 3개
+  gold: '<path d="M11 8h10l3 8H8zM4 18h10l3 8H1zM18 18h10l3 8H15z"/><path d="M13 12h4"/>',
+  // 연봉: 급여명세서와 원화
+  wallet: '<path d="M7 3h18v26l-3-2-3 2-3-2-3 2-3-2-3 2z"/><path d="M11 10l2.500 8 2.500-7 2.500 7 2.500-8M10 14h12"/><path d="M12 22h8"/>',
+  // 대출: 달력과 % 
+  bank: '<path d="M4 7h24v21H4zM4 13h24M10 3v7M22 3v7"/><circle cx="12" cy="18.500" r="2"/><circle cx="20" cy="23.500" r="2"/><path d="M21 17l-10 8"/>',
+  // 기초연금: 지팡이를 든 어르신과 동전
+  pension: '<circle cx="12" cy="7" r="4"/><path d="M5 29v-9c0-4 3-6.500 7-6.500s6 2.500 6.500 5.500l4 3M22 29v-7c0-2 3-2 3 0M9 29v-7h6v7"/><circle cx="25" cy="9" r="4"/><path d="M25 7v4"/>',
+  // 전세: 집과 열쇠
+  home: '<path d="M3 15L15 4l12 11"/><path d="M6 13v15h10"/><path d="M11 28v-7h5"/><circle cx="23" cy="20" r="3.500"/><path d="M23 23.500V30M23 27h3"/>'
 };
-const icon = (name) =>
-  `<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.shield}</svg>`;
+const UI_ICONS = {
+  arrow: '<path d="M6 16h20M18 8l8 8-8 8"/>',
+  clock: '<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>',
+  sum: '<path d="M24 9V5H8l9 11-9 11h16v-4"/>'
+};
+const svg = (paths, cls = 'ico', stroke = 2) =>
+  `<svg class="${cls}" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+const icon = (name) => svg(ICONS[name] || ICONS.shield, 'ico', 1.8);
+
+/* 카드의 "결과 미리보기" — 자체 계산기는 화면과 같은 계산 모듈로 빌드 때 계산하고,
+ * 외부 위젯 3종은 data/calculators.json FAQ 에 이미 적힌 기준만 옮겨 적습니다. */
+const PREVIEWS = (() => {
+  const sal = netSalary({ amount: 40000000, unit: 'annual', mealTaxFree: true, family: 1, children: 0 });
+  const [equal] = compareAll({ principal: 100000000, annualRate: 4.5, months: 360 });
+  const pen = basicPension({ household: 'single', income: 1000000, tier: 'unknown' });
+  const jeonse = jeonseLoan({ deposit: 3e8, region: 'capital' });
+  return {
+    'tax-saver': { time: '약 1분', value: '최대 148.5만원', cond: '900만원 납입·총급여 5,500만원 이하의 세액공제' },
+    'us-stock-tax': { time: '약 1분', value: '250만원 공제 후 22%', cond: '해외주식 양도차익에서 손실·경비를 뺀 금액' },
+    'gold-tax': { time: '약 1분', value: '비과세 vs 15.4%', cond: 'KRX 금현물 매매차익 vs 금 ETF(일반 계좌)' },
+    salary: { time: '약 30초', value: `월 ${won(sal.net)}`, cond: '연봉 4,000만원·1인 가구 실수령(추정)' },
+    loan: { time: '약 30초', value: `월 ${won(equal.first)}`, cond: '1억원·연 4.5%·30년 원리금균등 첫 달' },
+    'basic-pension': { time: '약 20초', value: `월 최대 ${won(pen.pay)}`, cond: '단독가구·소득인정액 100만원, 개정안(본회의 의결 전)' },
+    'jeonse-loan': { time: '약 20초', value: `대출 ${manwon(jeonse.loan)}`, cond: '보증금 3억원·수도권 1주택자 참고 최대' }
+  };
+})();
 
 /* ---------- 공통 조각 ---------- */
 
@@ -138,7 +174,7 @@ function renderRelated(c, mode) {
 ${c.related
   .map((id) => {
     const r = byId[id];
-    return `    <li><a class="rel-card" ${calcLink(id, mode)}>${icon(r.icon)}<span><strong>${esc(r.title)}</strong><small>${esc(r.short)}</small></span></a></li>`;
+    return `    <li><a class="rel-card card-${r.category}" ${calcLink(id, mode)}><span class="card-ico">${icon(r.icon)}</span><span class="rel-body"><strong>${esc(r.title)}</strong><small>${esc(r.short)}</small><em>예) ${esc(PREVIEWS[id].value)}</em></span></a></li>`;
   })
   .join('\n')}
   </ul>
@@ -169,10 +205,11 @@ function renderPanel(c, mode) {
   return `<article class="panel${mode === 'page' ? ' is-page' : ''}" id="panel-${c.id}" data-calc="${c.id}" data-category="${c.category}" data-widget="${esc(widgetSrc(c, mode))}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
   <header class="panel-head">
     <p class="crumb"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span> <span class="by">${esc(blog.name)}</span></p>
-    <${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}>
+    <div class="title-row card-${c.category}"><span class="card-ico">${icon(c.icon)}</span><${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}></div>
     <p class="for-who"><strong>이런 분께 추천해요</strong> ${esc(c.forWho)}</p>
   </header>
   ${renderViewer(c, mode)}
+  ${renderRelated(c, mode)}
   <div class="about-more">
     <p class="plain">${esc(c.plain)}</p>
     <p class="lead">${esc(c.summary)}</p>
@@ -181,7 +218,7 @@ function renderPanel(c, mode) {
   ${renderFaq(c)}${mode === 'page' ? money.adSlot('middle') : ''}
   ${renderHow(c)}${mode === 'page' ? money.affiliateBox(c.id) : ''}
   ${renderDisclaimer(c)}
-  ${renderRelated(c, mode)}${mode === 'page' ? money.adSlot('bottom') : ''}
+${mode === 'page' ? money.adSlot('bottom') : ''}
 </article>`;
 }
 
@@ -203,7 +240,12 @@ function renderHeader(mode) {
   const home = mode === 'hub' ? 'href="./" data-route="#home"' : mode === 'page' ? 'href="../"' : `href="${SITE_URL}"`;
   return `<header class="top">
   <div class="wrap top-in">
-    <a class="brand" ${home}><span class="brand-mark" aria-hidden="true">∑</span><span>${esc(site.name)}</span></a>
+    <a class="brand" ${home}><span class="brand-mark" aria-hidden="true">${svg(UI_ICONS.sum, 'ico', 3)}</span><span>${esc(site.name)}</span></a>
+    <div class="readmode js-only" role="group" aria-label="글자 크기와 대비 선택">
+      <button type="button" data-read-set="base" aria-pressed="true">기본</button>
+      <button type="button" data-read-set="large" aria-pressed="false">크게 보기</button>
+      <button type="button" data-read-set="xl" aria-pressed="false">아주 크게<wbr>·고대비</button>
+    </div>
     <nav class="top-links" aria-label="운영 블로그">
       ${extLink(site.blogs.invest.url, site.blogs.invest.name)}
     </nav>
@@ -294,6 +336,9 @@ const verificationMeta = () =>
     .map(([k, name]) => `\n<meta name="${name}" content="${esc(site.verification[k])}">`)
     .join('');
 
+// 보기 모드는 첫 화면이 깜빡이지 않게 <head> 에 그대로 넣습니다(안내·404 페이지 포함).
+const READMODE_JS = readFileSync(join(ROOT, 'assets/js/readmode.js'), 'utf8');
+
 function head({ title, description, canonical, base, extra = '', robots = 'index,follow,max-image-preview:large' }) {
   const og = `${SITE_URL}assets/og.png`;
   return `<!doctype html>
@@ -325,6 +370,7 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${verificat
 <link rel="stylesheet" href="${base}assets/css/styles.css">
 ${extra}
 <script>document.documentElement.className='js'</script>
+<script>${READMODE_JS}</script>
 </head>`;
 }
 
@@ -333,17 +379,17 @@ ${extra}
 function renderHub() {
   const card = (c) => `      <li data-cat="${c.category}">
         <a class="card card-${c.category}" href="${c.id}/" data-route="#${c.id}" data-card="${c.id}">
-          <span class="card-top"><span class="card-ico">${icon(c.icon)}</span><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span></span>
-          <strong class="card-title">${esc(c.title)}</strong>
+          <span class="card-top"><span class="card-ico">${icon(c.icon)}</span><span class="card-head"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span><strong class="card-title">${esc(c.title)}</strong></span></span>
           <span class="card-desc">${esc(c.short)}</span>
+          <span class="card-preview"><span class="pv-k">결과 미리보기</span><b class="pv-v">${esc(PREVIEWS[c.id].value)}</b><span class="pv-c">${esc(PREVIEWS[c.id].cond)}</span></span>
           <span class="card-for"><b>이런 분께 추천해요</b> ${esc(c.forWho)}</span>
-          <span class="card-go">바로 계산하기 <span aria-hidden="true">→</span></span>
+          <span class="card-foot"><span class="card-time">${svg(UI_ICONS.clock)}입력 ${esc(PREVIEWS[c.id].time)}</span><span class="card-go">바로 계산하기 ${svg(UI_ICONS.arrow)}</span></span>
         </a>
       </li>`;
 
   const sections = site.categories
     .map(
-      (cat) => `    <section class="calc-group" aria-labelledby="grp-${cat.id}">
+      (cat) => `    <section class="calc-group" data-group="${cat.id}" aria-labelledby="grp-${cat.id}">
       <div class="group-head">
         <h2 id="grp-${cat.id}">${esc(cat.heading)}</h2>
         <p>${esc(cat.desc)}</p>
@@ -408,24 +454,37 @@ ${renderHeader('hub')}
 <main id="main" class="wrap">
 
   <section id="home-view" class="view" aria-labelledby="h1">
-    <div class="hero">
-      <p class="eyebrow">${esc(site.blogs.invest.name)} 공식 계산기</p>
-      <h1 id="h1">${esc(site.tagline)}</h1>
-      <p class="lead hero-lead">${esc(site.lead)}</p>
-      <ul class="trust">
-${site.trust.map((t) => `        <li>${esc(t)}</li>`).join('\n')}
-      </ul>
+    <div class="hero-grid">
+      <div class="hero">
+        <p class="eyebrow">${esc(site.blogs.invest.name)} 공식 계산기</p>
+        <h1 id="h1">${esc(site.tagline)}</h1>
+        <p class="lead hero-lead">${esc(site.lead)}</p>
+        <ul class="trust">
+${site.trust.map((t) => `          <li>${esc(t)}</li>`).join('\n')}
+        </ul>
+      </div>
+
+      <section class="quick-start" aria-labelledby="qs-h">
+        <div class="qs-head">
+          <h2 id="qs-h">오늘 많이 찾는 계산</h2>
+          <p class="qs-q">내 상황과 비슷한 예시를 누르면 숫자를 채워 바로 열어 드려요.</p>
+        </div>
+        <ul class="qs-chips">
+${QUICK_EXAMPLES.map((e) => `          <li><a class="qs-chip" href="${e.calc}/" data-route="#${e.calc}" data-example="${e.ex}">${icon(byId[e.calc].icon)}<span>${esc(e.label)}</span>${svg(UI_ICONS.arrow, 'ico go')}</a></li>`).join('\n')}
+        </ul>
+        <p class="qs-note">편집자가 고른 예시입니다. 연금저축·해외주식·금 계산기는 열린 화면에서 숫자를 직접 넣어 주세요.</p>
+      </section>
     </div>
 
-    <section class="quick-start" aria-labelledby="qs-h">
-      <div class="qs-head">
-        <h2 id="qs-h">3초 만에 시작하는 생활 계산</h2>
-        <p class="qs-q">내 얘기 같은 예시를 누르면 숫자가 바로 채워지고 결과가 열려요.</p>
-      </div>
-      <ul class="qs-chips">
-${QUICK_EXAMPLES.map((e) => `        <li><a class="qs-chip" href="${e.calc}/" data-route="#${e.calc}" data-example="${e.ex}"><span class="qs-ico" aria-hidden="true">${e.ico}</span>${esc(e.label)}</a></li>`).join('\n')}
-      </ul>
+    <section class="recent" id="recent" aria-labelledby="recent-h" hidden>
+      <div class="recent-head"><h2 id="recent-h">최근 계산 바로가기</h2><button type="button" class="recent-clear" id="recent-clear">기록 지우기</button></div>
+      <ul class="recent-list" id="recent-list"></ul>
     </section>
+
+    <div class="filter js-only" role="group" aria-label="계산기 분류">
+      <button type="button" data-filter="all" aria-pressed="true">전체<em>${calcs.length}</em></button>
+${site.categories.map((cat) => `      <button type="button" data-filter="${cat.id}" aria-pressed="false">${esc(cat.label)}<em>${catCount(cat.id)}</em></button>`).join('\n')}
+    </div>
 
 ${sections}
 

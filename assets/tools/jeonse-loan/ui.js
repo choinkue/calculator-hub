@@ -1,5 +1,5 @@
 import { jeonseLoan, validateJeonse, manwon } from '../lib/jeonse.js';
-import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools } from '../lib/friendly.js';
+import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
 
 const $ = (s) => document.querySelector(s);
@@ -12,6 +12,7 @@ const EXAMPLES = {
   'jeonse-2eok': { deposit: 20000, region: 'other' }
 };
 let last = null;
+const compare = createCompare('jeonse-loan', document.querySelector('#cmp-prev'), manwon);
 
 function collect() { return { deposit: $('#deposit').value, region: radio('region') }; }
 function save() { saveState(KEY, collect()); }
@@ -44,6 +45,18 @@ function render() {
   $('#o-g-label').textContent = `보증기관이 책임지는 금액 (${pct(r.ratio)})`;
   $('#o-g').textContent = manwon(r.guaranteed);
   $('#detail').textContent = `보증비율이 ${pct(r.prevRatio)}에서 ${pct(r.ratio)}로 낮아져, 보증 금액이 ${manwon(r.prevGuaranteed)}에서 ${manwon(r.guaranteed)}으로 줄어요. 보증이 안 되는 ${manwon(r.unguaranteed)}은 은행이 위험을 져서 금리나 심사가 더 까다로워질 수 있어요.${r.capped ? ' 1주택자 최대 2억원 가정이 적용됐어요.' : ''}`;
+
+  $('#o-un').textContent = manwon(r.unguaranteed);
+  const loanPct = p.deposit > 0 ? (r.loan / p.deposit) * 100 : 0;
+  $('#bar-loan').style.width = loanPct.toFixed(1) + '%';
+  $('#bar-own').style.width = (100 - loanPct).toFixed(1) + '%';
+  $('#loan-pct').textContent = Math.round(loanPct) + '%';
+  $('#own-pct').textContent = Math.round(100 - loanPct) + '%';
+  $('#deposit-bar').setAttribute('aria-label', `전세보증금 ${manwon(p.deposit)} 중 대출 ${manwon(r.loan)}, 내 돈 ${manwon(r.ownMoney)}`);
+  $('#f-deposit').textContent = manwon(p.deposit);
+  $('#f-loan').textContent = '−' + manwon(r.loan);
+  $('#f-own').textContent = manwon(r.ownMoney);
+  compare.update({ value: r.loan, text: `대출 ${manwon(r.loan)}`, input: `보증금 ${manwon(p.deposit)} · ${p.region === 'capital' ? '수도권·규제지역' : '그 밖의 지역'}` });
 
   const gPct = r.ratio * 100;
   const uPct = 100 - gPct;
@@ -80,6 +93,7 @@ function applyExample(id) {
   const ex = EXAMPLES[id];
   if (!ex) return;
   applyState(ex);
+  compare.touch();
   save();
   render();
 }
@@ -87,6 +101,7 @@ function applyExample(id) {
 function reset() {
   applyState(DEFAULTS);
   clearSaved(KEY);
+  compare.clear();
   $('#restored').hidden = true;
   save();
   render();
@@ -103,6 +118,7 @@ function summary() {
 }
 
 $('#form').addEventListener('input', () => {
+  compare.touch();
   const n = Number($('#deposit').value);
   if (Number.isFinite(n)) $('#deposit-slider').value = String(Math.max(0, Math.min(100000, n)));
   render();

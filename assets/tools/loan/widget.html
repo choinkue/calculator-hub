@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <title>대출 이자·월 상환액 계산기 (위젯)</title>
 <link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
 </head>
 <body class="tool">
 <main class="tw" id="app">
@@ -85,11 +86,25 @@
 
   <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
   <section id="result" aria-live="polite">
-    <dl class="stats">
-      <div class="stat hero"><dt id="o-first-lbl">첫 달 상환액</dt><dd id="o-first">0원</dd></div>
-      <div class="stat hero"><dt>총 이자</dt><dd id="o-interest">0원</dd></div>
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-first-lbl">첫 달 상환액</dt><dd id="o-first">0원</dd></div></dl>
+      <p class="result-line" id="loan-line"></p>
+      <button type="button" class="btn copy" id="copy-loan">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-loan-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+
+    <h3 class="sec-title">핵심 숫자 한눈에</h3>
+    <dl class="tiles">
+      <div class="tile"><dt>총 이자</dt><dd id="o-interest">0원</dd></div>
+      <div class="tile"><dt>총 갚는 돈</dt><dd id="o-total">0원</dd></div>
+      <div class="tile"><dt>원금 대비 이자</dt><dd id="o-share">0%</dd></div>
     </dl>
-    <p class="result-line" id="loan-line"></p>
+
+    <div class="bar-card">
+      <p class="ratio-title">상환 방식별 총 이자 비교</p>
+      <div id="chart-cmp"></div>
+    </div>
 
     <div class="ratio-card">
       <p class="ratio-title">첫 달 상환액에서 원금과 이자 비율</p>
@@ -98,20 +113,22 @@
         <span class="rb-gold" id="loan-ratio-interest" style="width:70%"></span>
       </div>
       <p class="ratio-legend">
-        <span><i style="background:#1d4f91"></i>원금 <b id="loan-ratio-principal-pct">0%</b></span>
-        <span><i style="background:#d39a2a"></i>이자 <b id="loan-ratio-interest-pct">0%</b></span>
+        <span><i class="rb-blue"></i>원금 <b id="loan-ratio-principal-pct">0%</b></span>
+        <span><i class="rb-gold"></i>이자 <b id="loan-ratio-interest-pct">0%</b></span>
       </p>
     </div>
+
+    <h3 class="sec-title">단계별 요약</h3>
+    <ol class="flow">
+      <li><span>빌리는 돈</span><b id="f-principal">-</b></li>
+      <li><span>이자 더하기</span><b id="f-interest">-</b></li>
+      <li class="end"><span>끝까지 갚는 돈</span><b id="f-total">-</b></li>
+    </ol>
 
     <div class="action-guide">
       <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
       <p id="action-loan">결과를 불러오는 중이에요…</p>
     </div>
-
-    <div class="result-actions">
-      <button type="button" class="btn" id="copy-loan">요약 복사 (가족·지인에게 공유)</button>
-    </div>
-    <p class="copy-msg" id="copy-loan-msg" role="status"></p>
 
     <h3>3가지 상환 방식 비교</h3>
     <div class="tablewrap">
@@ -122,12 +139,9 @@
     </div>
     <p class="hint" id="cmp-note"></p>
 
-    <h3>총 이자 비교</h3>
-    <div id="chart-cmp"></div>
-
     <h3 id="sel-title">월별 원금·이자</h3>
     <div id="chart-month"></div>
-    <p class="legend"><span><i style="background:#163a5f"></i>원금</span><span><i style="background:#c9971c"></i>이자</span></p>
+    <p class="legend"><span><i class="rb-blue"></i>원금</span><span><i class="rb-gold"></i>이자</span></p>
 
     <details class="fold" id="sched-fold">
       <summary>매달 상환 스케줄 펼쳐 보기</summary>

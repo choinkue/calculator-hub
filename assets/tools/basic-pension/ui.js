@@ -1,5 +1,5 @@
 import { basicPension, validatePension, won } from '../lib/basic-pension.js';
-import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools } from '../lib/friendly.js';
+import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
 
 const $ = (s) => document.querySelector(s);
@@ -12,6 +12,7 @@ const EXAMPLES = {
   'pension-couple': { household: 'couple', income: 100, tier: 'unknown' }
 };
 let last = null;
+const compare = createCompare('basic-pension', document.querySelector('#cmp-prev'), won);
 
 function collect() {
   return { household: radio('household'), income: $('#income').value, tier: radio('tier') };
@@ -48,6 +49,13 @@ function render() {
   $('#income-bar').setAttribute('aria-label', `선정기준액 ${limit} 대비 소득인정액 ${ratio.toFixed(0)}%`);
   $('#income-val').textContent = n0(p.income) + '원';
   $('#limit-val').textContent = limit;
+
+  const pay = r.eligible ? r.pay : 0;
+  $('#o-year').textContent = won(pay * 12);
+  $('#o-limit').textContent = limit;
+  $('#f-check').textContent = r.eligible ? '기준 이하' : '기준 초과';
+  $('#f-pay').textContent = `월 ${won(pay)}`;
+  compare.update({ value: pay, text: `월 ${won(pay)}`, input: `${who} · 소득인정액 ${n0(p.income)}원` });
 
   if (!r.eligible) {
     $('#line').textContent = `받기 어려워요. 소득인정액이 선정기준액 ${limit}보다 ${won(r.over)} 많아요.`;
@@ -99,6 +107,7 @@ function applyExample(id) {
   const ex = EXAMPLES[id];
   if (!ex) return;
   applyState(ex);
+  compare.touch();
   save();
   render();
 }
@@ -106,6 +115,7 @@ function applyExample(id) {
 function reset() {
   applyState(DEFAULTS);
   clearSaved(KEY);
+  compare.clear();
   $('#restored').hidden = true;
   save();
   render();
@@ -132,6 +142,7 @@ function summary() {
 }
 
 $('#form').addEventListener('input', () => {
+  compare.touch();
   const n = Number($('#income').value);
   if (Number.isFinite(n)) $('#income-slider').value = String(Math.max(0, Math.min(400, n)));
   render();
