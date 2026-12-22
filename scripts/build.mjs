@@ -6,16 +6,22 @@
  * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
  * - SITE_URL 환경변수로 배포 주소를 바꿀 수 있습니다(기본: https://choinkue.github.io/calculator-hub/).
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadMonetization } from './monetization.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = join(ROOT, 'dist');
+// OUT_DIR·MONETIZATION_CONFIG 는 테스트용 재정의. --no-monetization 은 설정과 무관하게 광고·제휴를 끈 빌드(npm test 기준).
+const DIST = resolve(ROOT, process.env.OUT_DIR || 'dist');
 const readJson = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 
 const site = readJson('data/site.json');
 const calcs = readJson('data/calculators.json');
+const money = loadMonetization(
+  process.argv.includes('--no-monetization') ? null : resolve(ROOT, process.env.MONETIZATION_CONFIG || 'data/monetization.json'),
+  calcs.map((c) => c.id)
+);
 
 const SITE_URL = (process.env.SITE_URL || site.siteUrl).replace(/\/?$/, '/');
 const LASTMOD = process.env.BUILD_DATE || site.asOf;
@@ -126,7 +132,7 @@ function renderDisclaimer(c) {
 }
 
 function renderRelated(c, mode) {
-  return `<nav class="block related" aria-label="관련 계산기">
+  return `<nav class="block related" aria-label="함께 쓰면 좋은 계산기">
   <h3>함께 쓰면 좋은 계산기</h3>
   <ul class="rel-list">
 ${c.related
@@ -172,10 +178,10 @@ function renderPanel(c, mode) {
     <p class="lead">${esc(c.summary)}</p>
   </div>
   ${renderCta(c)}
-  ${renderFaq(c)}
-  ${renderHow(c)}
+  ${renderFaq(c)}${mode === 'page' ? money.adSlot('middle') : ''}
+  ${renderHow(c)}${mode === 'page' ? money.affiliateBox(c.id) : ''}
   ${renderDisclaimer(c)}
-  ${renderRelated(c, mode)}
+  ${renderRelated(c, mode)}${mode === 'page' ? money.adSlot('bottom') : ''}
 </article>`;
 }
 
@@ -209,7 +215,7 @@ function renderFooter(mode) {
   const up = mode === 'hub' ? '' : '../';
   return `<footer class="foot">
   <div class="wrap">
-    <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 투자·세무 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)} (${esc(site.lawBasis)}).</p>
+    <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 투자·세무 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)} (${esc(site.lawBasis)}).</p>${money.footerNotice()}
     <p class="foot-links">
       ${extLink(site.blogs.invest.url, `${site.blogs.invest.name} (투자·절세)`)}
       <span aria-hidden="true">·</span>
@@ -279,6 +285,15 @@ const HUB_FAQ = [
 
 /* ---------- 공통 <head> ---------- */
 
+const OG_ALT = `${site.name} — ${site.tagline}`;
+// 검색 콘솔 소유확인 메타 — data/site.json 의 verification 에 값을 넣은 경우에만 출력.
+const VERIFY = { google: 'google-site-verification', naver: 'naver-site-verification' };
+const verificationMeta = () =>
+  Object.entries(VERIFY)
+    .filter(([k]) => site.verification?.[k])
+    .map(([k, name]) => `\n<meta name="${name}" content="${esc(site.verification[k])}">`)
+    .join('');
+
 function head({ title, description, canonical, base, extra = '', robots = 'index,follow,max-image-preview:large' }) {
   const og = `${SITE_URL}assets/og.png`;
   return `<!doctype html>
@@ -290,19 +305,23 @@ function head({ title, description, canonical, base, extra = '', robots = 'index
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${robots}">
 <meta name="theme-color" content="#0f2942">
-<link rel="canonical" href="${esc(canonical)}">
+${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${verificationMeta()}
 <link rel="icon" href="${base}assets/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(canonical)}">
+<meta property="og:url" content="${esc(canonical || SITE_URL)}">
 <meta property="og:image" content="${esc(og)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(OG_ALT)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(og)}">
+<meta name="twitter:image:alt" content="${esc(OG_ALT)}">
 <link rel="stylesheet" href="${base}assets/css/styles.css">
 ${extra}
 <script>document.documentElement.className='js'</script>
@@ -380,9 +399,9 @@ ${calcs.filter((c) => c.category === cat.id).map(card).join('\n')}
     ]
   };
 
-  const title = `${site.name} | 연봉 실수령액·대출 이자·연금저축·ISA·해외주식 양도세·금현물 세금·기초연금·전세대출 계산기 ${calcs.length}종`;
+  const title = `${site.seoTitle} | ${site.name}`;
 
-  return `${head({ title, description: site.description, canonical: SITE_URL, base: '', extra: jsonLd(ld) })}
+  return `${head({ title, description: site.seoDescription, canonical: SITE_URL, base: '', extra: jsonLd(ld) + money.headScript() })}
 <body data-mode="hub">
 <a class="skip" href="#main">본문 바로가기</a>
 ${renderHeader('hub')}
@@ -483,13 +502,13 @@ function renderPage(c) {
       }
     ]
   };
-  const title = `${c.fullTitle} | ${site.name}`;
+  const title = `${c.seoTitle} | ${site.name}`;
   return `${head({
     title,
-    description: c.summary,
+    description: c.seoDescription,
     canonical: pageUrl(c),
     base: '../',
-    extra: jsonLd(ld),
+    extra: jsonLd(ld) + money.headScript(),
     robots: live ? 'index,follow,max-image-preview:large' : 'noindex,follow'
   })}
 <body data-mode="page" data-calc="${c.id}">
@@ -510,11 +529,11 @@ ${renderFooter('page')}
 
 /* ---------- 내려간 기존 페이지 안내 + 404 ---------- */
 
-function renderNotice(title, lead) {
+function renderNotice(title, lead, canonical = SITE_URL) {
   return `${head({
     title: `이용 안내 | ${site.name}`,
     description: site.description,
-    canonical: SITE_URL,
+    canonical,
     base: SITE_URL,
     robots: 'noindex,follow'
   })}
@@ -657,6 +676,10 @@ ${urls
 
 /* ---------- 실행 ---------- */
 
+// OUT_DIR 로 엉뚱한 폴더를 지우지 않도록, 비어 있거나 이전 빌드 산출물(.nojekyll)인 경우만 삭제한다.
+if (DIST !== join(ROOT, 'dist') && existsSync(DIST) && readdirSync(DIST).length && !existsSync(join(DIST, '.nojekyll'))) {
+  throw new Error(`OUT_DIR 가 빌드 산출물 폴더가 아닙니다: ${DIST}`);
+}
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 cpSync(join(ROOT, 'assets'), join(DIST, 'assets'), { recursive: true });
@@ -675,11 +698,14 @@ put('robots.txt', renderRobots());
 put('llms.txt', renderLlms());
 put('llms-full.txt', renderLlmsFull());
 put('sitemap.xml', renderSitemap());
-put('404.html', renderNotice('찾는 페이지가 없어요', '주소가 바뀌었거나 잘못 입력되었을 수 있어요. 계산기 허브 홈에서 원하는 계산기를 골라 주세요.'));
+put('404.html', renderNotice('찾는 페이지가 없어요', '주소가 바뀌었거나 잘못 입력되었을 수 있어요. 계산기 허브 홈에서 원하는 계산기를 골라 주세요.', null));
 put('.nojekyll', '');
+const adsTxt = money.adsTxt();
+if (adsTxt) put('ads.txt', adsTxt);
 
 console.log(`build ok → ${DIST}`);
 console.log(`  site: ${SITE_URL}`);
 console.log(`  pages: hub + ${calcs.length} calculators + ${REMOVED_PAGES.length} notices (sitemap: ${1 + calcs.filter(isLive).length} urls)`);
+console.log(`  monetization: adsense ${money.adsenseOn ? 'ON' : 'off'}, affiliate ${money.affiliateOn ? 'ON' : 'off'}`);
 console.log(`  bots allowed in robots.txt: ${ALL_BOTS.length}`);
 if (!existsSync(join(ROOT, 'assets/og.png'))) console.warn('  ! assets/og.png 없음 — npm run og 로 생성하세요');

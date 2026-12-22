@@ -86,7 +86,7 @@ test('허브에서 분리한 주제(내과·글자수·이미지 도구)가 data
   assert.doesNotMatch(raw, REMOVED_TOPIC);
   assert.equal(site.blogs.health, undefined);
 });
-test('affiliates.json 등 제휴 설정이 존재하지 않음', () => {
+test('광고·제휴 설정은 data/monetization.json 한 곳뿐(이 검증은 끈 빌드 기준)', () => {
   assert.equal(existsSync(join(ROOT, 'config')), false, 'config/ 디렉터리가 있으면 안 됨');
   assert.equal(existsSync(join(ROOT, 'data/affiliates.json')), false);
 });
