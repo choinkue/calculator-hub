@@ -94,13 +94,13 @@ test('내부 링크·자산·앵커가 모두 존재', () => {
   assert.deepEqual(broken, []);
 });
 
-console.log('\n[내부링크 — 함께 많이 쓰는 계산기]');
+console.log('\n[내부링크 — 함께 쓰면 좋은 계산기]');
 test('계산기 페이지마다 자기 자신·중복 없이 4개, 모든 계산기가 1개 이상에서 링크됨', () => {
   const inbound = new Set();
   for (const c of calcs) {
     const h = html[`${c.id}/index.html`];
     const block = h.match(/<nav class="block related"[\s\S]*?<\/nav>/)?.[0];
-    assert.ok(block?.includes('함께 많이 쓰는 계산기'), c.id);
+    assert.ok(block?.includes('함께 쓰면 좋은 계산기'), c.id);
     const ids = [...block.matchAll(/href="\.\.\/([a-z-]+)\/"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, 4, `${c.id}: ${ids}`);
     assert.ok(!ids.includes(c.id), c.id);

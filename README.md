@@ -85,7 +85,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 - **기준일·세율 갱신**: 위젯 쪽 설정을 바꾼 뒤 `data/calculators.json`의 `asOf`·`formula`·`faq` 숫자와 `data/site.json`의 `asOf`·`asOfLabel`을 같이 갱신하세요(두 곳이 어긋나면 AI 검색에 낡은 숫자가 인용됩니다).
 - **블로그 글 링크 교체**: `data/calculators.json`의 `cta.url`, `cta.more`만 바꾸면 됩니다. 정적 테스트가 모든 CTA가 `invest-join.tistory.com`(투자탐험가)인지 검사합니다.
 - **검색 제목·설명**: 계산기별 `seoTitle`(45자 이하)·`seoDescription`(110자 이하), 허브는 `data/site.json`의 같은 이름 필드입니다. 페이지끼리 겹치면 테스트가 실패합니다.
-- **함께 많이 쓰는 계산기**: 각 계산기의 `related`에 id 4개를 적습니다(편집 기준 추천이며 이용 통계 기반이 아닙니다).
+- **함께 쓰면 좋은 계산기**: 각 계산기의 `related`에 id 4개를 적습니다(편집 기준 추천이며 이용 통계 기반이 아닙니다).
 - **검색 콘솔 소유확인**: Google Search Console·네이버 서치어드바이저가 주는 메타 태그의 `content` 값을 `data/site.json`의 `verification.google`·`verification.naver`에 넣습니다. 비어 있으면 태그가 출력되지 않습니다.
 - **계산기 추가**: `data/calculators.json`에 항목을 추가하고 `data/site.json`의 `categories` 중 하나(`tax`·`money`)에 맞추면 홈·스위처·sitemap·llms·JSON-LD가 자동으로 따라옵니다.
 
@@ -107,7 +107,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 | 위치 | 표시되는 곳 |
 |---|---|
 | `middle` | 계산기 페이지의 FAQ 아래, 계산 방식 위 |
-| `bottom` | “함께 많이 쓰는 계산기” 아래 |
+| `bottom` | “함께 쓰면 좋은 계산기” 아래 |
 
 - ID를 비운 위치는 출력되지 않습니다. 광고는 계산기 독립 페이지(`/<id>/`)에만 넣고, 허브의 해시 화면·위젯 iframe·안내·404 페이지에는 넣지 않습니다. 허브에는 사이트 확인용 로더 스크립트만 들어갑니다(애드센스에서 **자동 광고를 켜면** 허브에도 광고가 나올 수 있습니다).
 - 채워지지 않은 광고(`data-ad-status="unfilled"`)는 영역을 숨깁니다. 켜면 푸터에 쿠키 안내 문구가 자동으로 붙습니다.

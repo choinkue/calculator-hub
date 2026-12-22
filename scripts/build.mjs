@@ -132,8 +132,8 @@ function renderDisclaimer(c) {
 }
 
 function renderRelated(c, mode) {
-  return `<nav class="block related" aria-label="함께 많이 쓰는 계산기">
-  <h3>함께 많이 쓰는 계산기</h3>
+  return `<nav class="block related" aria-label="함께 쓰면 좋은 계산기">
+  <h3>함께 쓰면 좋은 계산기</h3>
   <ul class="rel-list">
 ${c.related
   .map((id) => {

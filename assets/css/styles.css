@@ -340,7 +340,7 @@ body {
   .card:hover, .qs-chip:hover { transform: none; }
 }
 
-/* 함께 많이 쓰는 계산기 — 카드 안 긴 제목이 넘치지 않도록 */
+/* 함께 쓰면 좋은 계산기 — 카드 안 긴 제목이 넘치지 않도록 */
 .rel-card { min-width: 0; height: 100%; }
 
 /* 광고·제휴 슬롯 (data/monetization.json 을 켠 빌드에서만 HTML 에 생깁니다) */

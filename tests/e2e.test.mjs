@@ -469,7 +469,7 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  await test(`${width}px: 독립 페이지 7종 하단 “함께 많이 쓰는 계산기” 4개, 가로 넘침 없음, 클릭 이동`, async () => {
+  await test(`${width}px: 독립 페이지 7종 하단 “함께 쓰면 좋은 계산기” 4개, 가로 넘침 없음, 클릭 이동`, async () => {
     const { context, newPage } = await newCtx({ width, height: 900 });
     const page = await newPage();
     for (const c of calcs) {
