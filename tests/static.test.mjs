@@ -23,9 +23,9 @@ function test(name, fn) {
 }
 
 const TAX = ['tax-saver', 'us-stock-tax', 'gold-tax'];
-const MONEY = ['salary', 'loan'];
+const MONEY = ['salary', 'loan', 'basic-pension', 'jeonse-loan'];
 const IDS = [...TAX, ...MONEY];
-const LOCAL = ['salary', 'loan'];
+const LOCAL = ['salary', 'loan', 'basic-pension', 'jeonse-loan'];
 const REMOVED = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
 const WIDGET_URLS = {
   'tax-saver': 'https://choinkue.github.io/tax-saver-widget/widget.html',
@@ -45,7 +45,7 @@ const graph = (html) => ldBlocks(html).flatMap((b) => b['@graph'] || [b]);
 const textOf = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
 
 console.log('\n[데이터]');
-test('계산기 5종(세금·절세 3 + 월급·대출 2), 외부 위젯 3종 URL 유지, 자체 위젯 2종은 이 저장소 정적 자산', () => {
+test('계산기 7종(세금·절세 3 + 월급·연금·대출 4), 외부 위젯 3종 URL 유지, 자체 위젯 4종은 이 저장소 정적 자산', () => {
   assert.deepEqual(calcs.map((c) => c.id), IDS);
   for (const c of calcs) {
     if (LOCAL.includes(c.id)) {
@@ -56,14 +56,14 @@ test('계산기 5종(세금·절세 3 + 월급·대출 2), 외부 위젯 3종 UR
     } else assert.equal(c.widget.url, WIDGET_URLS[c.id], c.id);
   }
 });
-test('카테고리: 세금·절세 3 / 월급·대출 2, 허브 분류 정의도 2개', () => {
+test('카테고리: 세금·절세 3 / 월급·연금·대출 4, 허브 분류 정의도 2개', () => {
   assert.deepEqual(calcs.filter((c) => c.category === 'tax').map((c) => c.id), TAX);
   assert.deepEqual(calcs.filter((c) => c.category === 'money').map((c) => c.id), MONEY);
-  assert.deepEqual(site.categories.map((c) => c.label), ['세금·절세', '월급·대출']);
+  assert.deepEqual(site.categories.map((c) => c.label), ['세금·절세', '월급·연금·대출']);
   assert.deepEqual(Object.keys(site.blogs), ['invest']);
   assert.deepEqual(Object.keys(site.disclaimers), ['finance']);
 });
-test('5종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
+test('7종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
   for (const c of calcs) {
     assert.equal(c.widget.status, 'live', c.id);
     assert.equal(c.blog, 'invest', c.id);
@@ -71,15 +71,15 @@ test('5종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존
     assert.equal(c.disclaimerKind, 'finance', c.id);
   }
 });
-test('5종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
+test('7종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026·2027년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
   for (const c of calcs) {
     assert.ok(c.forWho.length >= 10, `${c.id} forWho`);
     assert.ok(c.plain.length >= 10, `${c.id} plain`);
-    assert.match(c.asOf, /2026년/, `${c.id} 기준일`);
+    assert.match(c.asOf, /202[67]년/, `${c.id} 기준일`);
     assert.ok(c.faq.length >= 5 && c.formula.length >= 4 && c.questions.length >= 4, c.id);
     for (const r of c.related) assert.ok(IDS.includes(r), `${c.id} related ${r}`);
   }
-  assert.match(calcs.find((c) => c.id === 'salary').asOf, /9\.5%.*7\.19%.*13\.14%.*0\.9%/);
+  assert.match(calcs.find((c) => c.id === 'salary').asOf, /10%.*7\.19%.*13\.9%.*0\.9%/);
 });
 test('허브에서 분리한 주제(내과·글자수·이미지 도구)가 data/*.json 에 없음', () => {
   const raw = readFileSync(join(ROOT, 'data/calculators.json'), 'utf8') + readFileSync(join(ROOT, 'data/site.json'), 'utf8');
@@ -141,7 +141,7 @@ test('XML 형식과 루트 urlset', () => {
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.match(sitemap, /<\/urlset>\s*$/);
 });
-test('허브 + 계산기 5종만 수록, 분리한 5개 경로는 제외', () => {
+test('허브 + 계산기 7종만 수록, 분리한 5개 경로는 제외', () => {
   assert.deepEqual(locs, [SITE_URL, ...IDS.map((i) => `${SITE_URL}${i}/`)]);
   for (const id of REMOVED) assert.ok(!sitemap.includes(`${id}/`), id);
 });
@@ -160,10 +160,10 @@ const llms = read('llms.txt');
 const llmsFull = read('llms-full.txt');
 test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션(세금·절세 / 월급·대출 / 블로그 출처 / Optional)', () => {
   assert.match(llms, /^# 계산기 허브\n\n> .+/);
-  for (const h of ['## 세금·절세 계산기', '## 월급·대출 계산기', '## 블로그 출처', '## Optional']) assert.ok(llms.includes(h), h);
+  for (const h of ['## 세금·절세 계산기', '## 월급·연금·대출 계산기', '## 블로그 출처', '## Optional']) assert.ok(llms.includes(h), h);
   assert.ok(!llms.includes('건강·의료비'));
 });
-test('5종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·블로그 출처 포함', () => {
+test('7종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·블로그 출처 포함', () => {
   for (const c of calcs) {
     assert.ok(llms.includes(`### [${c.title}](${SITE_URL}${c.id}/)`), `${c.id} 제목/URL`);
     assert.ok(llms.includes(c.summary), `${c.id} 요약`);
@@ -248,21 +248,21 @@ for (const p of pages) {
     assert.doesNotMatch(html, REMOVED_TOPIC);
   });
 }
-test('허브 HTML 에 5개 패널·5개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
+test('허브 HTML 에 7개 패널·7개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
   const html = read('index.html');
   for (const id of IDS) {
     assert.ok(html.includes(`id="panel-${id}"`), `panel-${id}`);
     assert.ok(html.includes(`href="${id}/" data-route="#${id}" data-card="${id}"`), `card → 실제 페이지 링크 + data-route #${id}`);
   }
-  assert.equal((html.match(/<li data-cat="/g) || []).length, 5);
+  assert.equal((html.match(/<li data-cat="/g) || []).length, 7);
   for (const c of calcs) assert.ok(html.includes(`<b>이런 분께 추천해요</b> ${c.forWho.replace(/&/g, '&amp;')}`), `${c.id} 추천 대상`);
   for (const s of ['계산기 고르기', '숫자 입력', '결과 바로 확인']) assert.ok(html.includes(s), s);
   assert.equal((html.match(/<details>/g) || []).length, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
-  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 5종 목록)');
+  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 7종 목록)');
 });
 test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 투자탐험가 하나뿐', () => {
   const html = read('index.html');
-  for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '입력 정보 저장 안 함', '2026년 현행 세금 기준', site.lawBasis]) assert.ok(html.includes(t), t);
+  for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '입력 정보 저장 안 함', '2026·2027년 기준 표시', site.lawBasis]) assert.ok(html.includes(t), t);
   const home = html.slice(html.indexOf('id="home-view"'), html.indexOf('id="calc-view"'));
   const blogs = [...home.matchAll(/href="(https:\/\/invest-join\.tistory\.com[^"]*)"/g)];
   assert.ok(blogs.length >= 1);
@@ -390,7 +390,7 @@ test('외부 위젯 3종은 각 위젯 URL 을 그대로 iframe src 로 사용',
     void c;
   }
 });
-test('신규 5종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
+test('계산기 7종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
   for (const c of calcs) {
     const html = read(`${c.id}/index.html`);
     assert.ok(html.includes(`기준: ${c.asOf.replace(/&/g, '&amp;')}`), `${c.id} 기준일`);
@@ -402,19 +402,19 @@ test('신규 5종 페이지에 화면에 보이는 기준일·공식·FAQ 존재
 console.log('\n[연봉 실수령액·퇴직금 계산 정확성]');
 const S = (o) => salaryLib.netSalary({ unit: 'annual', mealTaxFree: true, family: 1, children: 0, ...o });
 const pick = (r) => [r.monthlyGross, r.nps, r.health, r.ltc, r.ei, r.incomeTax, r.localTax, r.net];
-test('연봉 4,000만원·1인·식대 20만원 → 월 실수령 2,944,853원', () => {
-  assert.deepEqual(pick(S({ amount: 40000000 })), [3333333, 148810, 112640, 14800, 28190, 76400, 7640, 2944853]);
+test('연봉 4,000만원·1인·식대 20만원 → 월 실수령 2,937,463원', () => {
+  assert.deepEqual(pick(S({ amount: 40000000 })), [3333333, 156650, 112640, 15650, 28190, 75220, 7520, 2937463]);
 });
-test('연봉 5,000만원·가족 3명·자녀 1명 → 월 실수령 3,686,916원', () => {
-  assert.deepEqual(pick(S({ amount: 50000000, family: 3, children: 1 })), [4166666, 188380, 142600, 18730, 35690, 85780, 8570, 3686916]);
+test('연봉 5,000만원·가족 3명·자녀 1명 → 월 실수령 3,677,546원', () => {
+  assert.deepEqual(pick(S({ amount: 50000000, family: 3, children: 1 })), [4166666, 198300, 142600, 19820, 35690, 84290, 8420, 3677546]);
 });
-test('월급 300만원(월급 기준 입력) → 월 실수령 2,681,230원, 연 = 월×12', () => {
+test('월급 300만원(월급 기준 입력) → 월 실수령 2,673,980원, 연 = 월×12', () => {
   const r = S({ amount: 3000000, unit: 'monthly' });
-  assert.deepEqual(pick(r), [3000000, 133000, 100660, 13220, 25190, 42460, 4240, 2681230]);
-  assert.equal(r.annual.net, 2681230 * 12);
+  assert.deepEqual(pick(r), [3000000, 140000, 100660, 13990, 25190, 41990, 4190, 2673980]);
+  assert.equal(r.annual.net, 2673980 * 12);
 });
-test('연봉 1억원·가족 3명·자녀 2명(고소득 구간·세액공제 한도) → 월 실수령 6,771,283원', () => {
-  assert.deepEqual(pick(S({ amount: 100000000, family: 3, children: 2 })), [8333333, 313020, 292390, 38420, 73190, 768210, 76820, 6771283]);
+test('연봉 1억원·가족 3명·자녀 2명(고소득 구간·세액공제 한도) → 월 실수령 6,756,943원', () => {
+  assert.deepEqual(pick(S({ amount: 100000000, family: 3, children: 2 })), [8333333, 329500, 292390, 40640, 73190, 764250, 76420, 6756943]);
 });
 test('식대 비과세 해제 시 과세 월급이 커져 실수령액이 줄어듦, 공제 합계 = 항목 합', () => {
   const on = S({ amount: 3000000, unit: 'monthly' });
@@ -423,13 +423,13 @@ test('식대 비과세 해제 시 과세 월급이 커져 실수령액이 줄어
   assert.ok(off.net < on.net);
   for (const r of [on, off]) assert.equal(r.deductions, r.nps + r.health + r.ltc + r.ei + r.incomeTax + r.localTax);
 });
-test('2026 요율 상수: 국민연금 4.75%·건강 7.19%·장기요양 13.14%·고용 0.9%·식대 20만원·기준소득월액 41만~659만원', () => {
-  const R = salaryLib.RATES_2026;
-  assert.equal(R.nps.employee, 0.0475); assert.equal(R.nps.rate, 0.095);
-  assert.equal(R.health.rate, 0.0719); assert.equal(R.ltc.ofHealth, 0.1314);
+test('2027 요율 상수: 국민연금 5%·건강 7.19%·장기요양 13.9%·고용 0.9%·식대 20만원·기준소득월액 41만~659만원', () => {
+  const R = salaryLib.RATES_2027;
+  assert.equal(R.nps.employee, 0.05); assert.equal(R.nps.rate, 0.1);
+  assert.equal(R.health.rate, 0.0719); assert.equal(R.ltc.ofHealth, 0.139);
   assert.equal(R.ei.employee, 0.009); assert.equal(R.mealTaxFree, 200000);
   assert.equal(R.nps.floor, 410000); assert.equal(R.nps.cap, 6590000);
-  assert.equal(salaryLib.insurances(10000000).nps, 6590000 * 0.0475 - (6590000 * 0.0475) % 10);
+  assert.equal(salaryLib.insurances(10000000).nps, 329500);
 });
 test('소득세 보조 산식: 근로소득공제·세율·세액공제 한도·자녀세액공제', () => {
   assert.equal(salaryLib.earnedIncomeDeduction(36000000), 10650000);
@@ -485,6 +485,34 @@ test('금리 0%·입력 검증', () => {
   assert.match(loanLib.validate({ principal: 0, annualRate: 4, months: 12 }), /원금/);
   assert.match(loanLib.validate({ principal: 1, annualRate: 4, months: 0 }), /기간/);
   assert.match(loanLib.validate({ principal: 1, annualRate: 101, months: 12 }), /금리/);
+});
+
+console.log('\n[신규 위젯: 기초연금·전세대출 계산]');
+const [penLib, jeonseLib] = await Promise.all([lib('basic-pension'), lib('jeonse')]);
+const P = (o) => penLib.basicPension({ household: 'single', income: 1000000, tier: 'unknown', ...o });
+test('기초연금: 단독 최대 38만원(현행 34만9,700원), 부부 하위30% 68만4천원·45~70% 55만9,520원', () => {
+  assert.deepEqual([P().pay, P().low, P().currentPay], [380000, 349700, 349700]);
+  assert.deepEqual([P({ household: 'couple', tier: 'low30' }).pay, P({ household: 'couple', tier: 'rest' }).pay], [684000, 559520]);
+});
+test('기초연금: 선정기준액 초과는 0원, 기준에 가까우면 소득역전방지 감액(최저액 보장), 잘못된 입력 거부', () => {
+  assert.equal(P({ income: 2470000 }).pay, 34970);
+  assert.equal(P({ income: 2270000 }).pay, 200000);
+  assert.equal(P({ income: 2470001 }).eligible, false);
+  assert.equal(P({ household: 'couple', income: 3952000 }).pay, 69940);
+  assert.throws(() => P({ income: -1 }));
+  assert.throws(() => P({ income: NaN }));
+});
+test('전세대출: 보증금 3억 → 수도권 2억 대출·70% 보증, 지방 80%, 1억원은 80% 한도', () => {
+  const a = jeonseLib.jeonseLoan({ deposit: 3e8, region: 'capital' });
+  assert.deepEqual([a.loan, a.capped, a.guaranteed, a.unguaranteed, a.prevGuaranteed, a.ownMoney], [2e8, true, 14e7, 6e7, 16e7, 1e8]);
+  const b = jeonseLib.jeonseLoan({ deposit: 1e8, region: 'other' });
+  assert.deepEqual([b.loan, b.capped, b.guaranteed, b.ownMoney], [8e7, false, 64e6, 2e7]);
+  assert.equal(jeonseLib.manwon(14e7), '1억 4,000만원');
+  assert.throws(() => jeonseLib.jeonseLoan({ deposit: 0, region: 'capital' }));
+});
+test('신규 위젯은 확정 전 사항을 화면에 밝힘', () => {
+  assert.match(read('assets/tools/basic-pension/widget.html'), /아직 확정 전/);
+  assert.match(read('assets/tools/jeonse-loan/widget.html'), /70%는 대출 한도가 아니에요/);
 });
 
 console.log(`\n정적 검증: ${passed} 통과, ${failures.length} 실패`);

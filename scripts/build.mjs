@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 5종
+ * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 7종
  *  data/*.json  →  dist/ (index.html, <id>/index.html, 안내 페이지, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
  *
  * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
@@ -43,6 +43,8 @@ const ICONS = {
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/>',
   wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>',
+  pension: '<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>',
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
   bank: '<path d="M3 9l9-5 9 5z"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/>'
 };
 const icon = (name) =>
@@ -254,7 +256,7 @@ const HUB_FAQ = [
   },
   {
     q: '어떤 계산기가 있나요?',
-    a: `세금·절세 ${catCount('tax')}종(${titlesOf('tax')}), 월급·대출 ${catCount('money')}종(${titlesOf('money')})이 있습니다.`
+    a: `세금·절세 ${catCount('tax')}종(${titlesOf('tax')}), 월급·연금·대출 ${catCount('money')}종(${titlesOf('money')})이 있습니다.`
   },
   {
     q: '계산기와 투자탐험가 블로그는 어떤 관계인가요?',
@@ -365,7 +367,7 @@ ${calcs.filter((c) => c.category === cat.id).map(card).join('\n')}
     ]
   };
 
-  const title = `${site.name} | 연봉 실수령액·대출 이자·연금저축·ISA·해외주식 양도세·금현물 세금 계산기 5종`;
+  const title = `${site.name} | 연봉 실수령액·대출 이자·연금저축·ISA·해외주식 양도세·금현물 세금·기초연금·전세대출 계산기 ${calcs.length}종`;
 
   return `${head({ title, description: site.description, canonical: SITE_URL, base: '', extra: jsonLd(ld) })}
 <body data-mode="hub">
@@ -547,7 +549,7 @@ function renderLlms() {
   out.push(`# ${site.name}`, '');
   out.push(`> ${site.description}`, '');
   out.push(
-    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}).`,
+    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·연금·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}).`,
     ''
   );
   out.push('## AI 어시스턴트 이용 안내', '');
@@ -644,7 +646,7 @@ const put = (rel, body) => {
 
 put('index.html', renderHub());
 for (const c of calcs) put(`${c.id}/index.html`, renderPage(c));
-const notice = renderNotice('이 페이지는 더 이상 제공되지 않아요', '계산기 허브는 투자·세금·재무 계산기 5종으로 새롭게 정리했어요. 계산기 허브 홈에서 원하는 계산기를 골라 주세요.');
+const notice = renderNotice('이 페이지는 더 이상 제공되지 않아요', '계산기 허브는 투자·세금·재무 계산기로 새롭게 정리했어요. 계산기 허브 홈에서 원하는 계산기를 골라 주세요.');
 for (const id of REMOVED_PAGES) put(`${id}/index.html`, notice);
 put('robots.txt', renderRobots());
 put('llms.txt', renderLlms());
