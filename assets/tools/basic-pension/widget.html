@@ -9,6 +9,15 @@
 </head>
 <body class="tool easy">
 <main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">기초연금, 매달 얼마 받을 수 있을까요?</h2>
+    <p class="calc-q">누구와 사는지, 월 소득인정액만 고르면 3초 만에 확인돼요.</p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="pension-single">혼자 사는 어르신</button></li>
+    <li><button type="button" class="example-chip" data-example="pension-couple">은퇴 후 기초연금 부부</button></li>
+  </ul>
   <p class="note" style="margin:0 0 14px"><strong>아직 확정 전이에요.</strong> 최대 38만원은 국회 보건복지위원회를 통과한 안이고, 본회의 의결과 시행 시기가 남아 있어요.</p>
   <form id="form" novalidate autocomplete="off">
     <div class="box">
@@ -28,6 +37,15 @@
           <button type="button" data-v="200">200만</button>
           <button type="button" data-v="300">300만</button>
         </div>
+        <div class="quick-row" role="group" aria-label="소득인정액 빠르게 더하기">
+          <button type="button" class="quick-btn" data-add="10">+10만</button>
+          <button type="button" class="quick-btn" data-add="50">+50만</button>
+          <button type="button" class="quick-btn" data-add="100">+100만</button>
+          <button type="button" class="quick-btn reset" data-reset>초기화</button>
+        </div>
+        <div class="range-wrap">
+          <input id="income-slider" type="range" min="0" max="400" step="10" value="100" aria-label="월 소득인정액 슬라이더 (만원)">
+        </div>
         <small>월 소득에 집·예금 같은 재산을 월 소득으로 바꿔 더한 금액이에요. 부부는 두 분 합계를 넣어요.</small>
       </div>
       <div class="field">
@@ -39,6 +57,9 @@
           <label><input type="radio" name="tier" value="rest"><span>45~70%</span></label>
         </div>
       </div>
+      <div class="result-actions">
+        <button type="button" class="btn ghost" id="reset">새로 입력</button>
+      </div>
     </div>
     <p class="err" id="err" role="alert"></p>
   </form>
@@ -48,9 +69,39 @@
       <div class="stat hero"><dt id="o-label">매달 예상 수령액</dt><dd id="o-pay">0원</dd></div>
       <div class="stat hero"><dt>현행(올해) 기준이라면</dt><dd id="o-cur">0원</dd></div>
     </dl>
+
+    <div class="bar-card">
+      <p class="ratio-title">개정안과 현행 금액 비교 (매달)</p>
+      <ul class="bar-rows">
+        <li class="bar-row is-best"><span class="bar-label">개정안</span><span class="bar-track"><i id="bar-new" style="width:100%"></i></span><span class="bar-val" id="bar-new-val">-</span></li>
+        <li class="bar-row is-sub"><span class="bar-label">현행</span><span class="bar-track"><i id="bar-cur" style="width:90%"></i></span><span class="bar-val" id="bar-cur-val">-</span></li>
+      </ul>
+    </div>
+
+    <div class="ratio-card">
+      <p class="ratio-title">소득인정액이 선정기준액의 어디쯤인가요?</p>
+      <div class="ratio-bar" role="img" id="income-bar" aria-label="선정기준액 대비 소득인정액 비율">
+        <span class="rb-gold" id="bar-income" style="width:40%"></span>
+      </div>
+      <p class="ratio-legend">
+        <span>소득인정액 <b id="income-val">-</b></span>
+        <span>선정기준액 <b id="limit-val">-</b></span>
+      </p>
+    </div>
+
+    <div class="action-guide">
+      <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
+      <p id="action-pension">결과를 불러오는 중이에요…</p>
+    </div>
+
+    <div class="result-actions">
+      <button type="button" class="btn" id="copy-pension">요약 복사 (가족에게 공유)</button>
+    </div>
+    <p class="copy-msg" id="copy-pension-msg" role="status"></p>
+
     <p class="hint" id="detail"></p>
   </div>
-  <p class="note info">선정기준액은 2027년 고시 전이라 2026년 값(단독 247만원, 부부 395만2천원)을 썼어요. 국민연금을 많이 받으면 줄어들 수 있고, 공무원·사학·군인연금 수급자와 배우자는 대상에서 제외돼요. 정확한 금액은 복지로 모의계산이나 국민연금공단(국번 없이 1355)에서 확인하세요. 입력값은 저장·전송하지 않아요.</p>
+  <p class="note info">선정기준액은 2027년 고시 전이라 2026년 값(단독 247만원, 부부 395만2천원)을 썼어요. 국민연금을 많이 받으면 줄어들 수 있고, 공무원·사학·군인연금 수급자와 배우자는 대상에서 제외돼요. 정확한 금액은 복지로 모의계산이나 국민연금공단(국번 없이 1355)에서 확인하세요. 입력값은 서버로 보내지 않고 이 브라우저에만 기억해 둬요.</p>
 </main>
 <script type="module" src="./ui.js"></script>
 </body>

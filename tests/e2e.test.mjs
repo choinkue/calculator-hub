@@ -73,7 +73,7 @@ console.log('\n[허브 홈 — 첫 화면 정체성·7종 카드]');
     assert.match(await page.locator('.hero-lead').innerText(), /숫자만 넣으면 바로 계산됩니다/);
     assert.deepEqual((await page.locator('.steps strong').allInnerTexts()).map((s) => s.trim()), ['계산기 고르기', '숫자 입력', '결과 바로 확인']);
     const trust = (await page.locator('.trust li').allInnerTexts()).map((s) => s.trim());
-    assert.deepEqual(trust, ['회원가입 없음', '입력 정보 저장 안 함', '2026·2027년 기준 표시']);
+    assert.deepEqual(trust, ['회원가입 없음', '내 브라우저에만 저장', '2026·2027년 기준 표시']);
     assert.equal(await page.locator('[data-card]').count(), 7);
     assert.equal(await page.locator('[data-card]:visible').count(), 7);
     assert.equal(await page.locator('[role=tab]').count(), 0);
@@ -709,6 +709,42 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     assert.deepEqual(errors, []);
     await context.close();
   });
+}
+
+/* ------------------------------------------------------------------ */
+console.log('\n[생활 예시 칩 · 입력값 기억하기(재방문)]');
+{
+  const { context, newPage, errors } = await newCtx({ width: 390, height: 844 });
+  const page = await newPage();
+  await page.goto(`${BASE}/`);
+  await test('홈 생활 예시 칩을 누르면 계산기가 열리고 예시 값이 바로 채워진다', async () => {
+    await page.click('.qs-chip[data-example="salary-5000"]');
+    await page.waitForSelector('#panel-salary:not([hidden])');
+    const fr = await (await page.locator('#panel-salary iframe.frame').elementHandle()).contentFrame();
+    await fr.waitForSelector('#amount');
+    await page.waitForFunction(() => {
+      const f = document.querySelector('#panel-salary iframe.frame');
+      return f && f.contentDocument && f.contentDocument.querySelector('#amount').value === '5000';
+    });
+    assert.equal(await fr.locator('#amount').inputValue(), '5000');
+    assert.equal(await fr.locator('#family').inputValue(), '3');
+    assert.equal(await fr.locator('#children').inputValue(), '1');
+    assert.deepEqual(errors, []);
+  });
+  await test('입력값은 이 브라우저에만 저장됐다가 다시 열면 복원, “새로 입력”이면 기본값으로 돌아간다', async () => {
+    const fr = await (await page.locator('#panel-salary iframe.frame').elementHandle()).contentFrame();
+    await fr.locator('#amount').fill('6000');
+    await page.goto(`${BASE}/salary/`);
+    const fr2 = await (await page.locator('iframe.frame').elementHandle()).contentFrame();
+    await fr2.waitForSelector('#amount');
+    assert.equal(await fr2.locator('#amount').inputValue(), '6000');
+    assert.equal(await fr2.locator('#restored-net').isVisible(), true);
+    await fr2.click('#reset-net');
+    assert.equal(await fr2.locator('#amount').inputValue(), '4000');
+    assert.equal(await fr2.locator('#restored-net').isVisible(), false);
+    assert.deepEqual(errors, []);
+  });
+  await context.close();
 }
 
 /* ------------------------------------------------------------------ */

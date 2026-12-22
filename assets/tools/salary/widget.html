@@ -16,6 +16,17 @@
 
   <!-- 실수령액 -->
   <section id="sec-net">
+    <p class="restored" id="restored-net" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+    <div class="calc-top">
+      <h2 class="calc-title">내 월급, 실제로 얼마 들어올까요?</h2>
+      <p class="calc-q">연봉만 넣으면 4대보험·세금을 떼고 통장에 찍히는 돈을 바로 알려드려요.</p>
+    </div>
+    <ul class="example-chips" aria-label="생활 예시로 채우기">
+      <li><button type="button" class="example-chip" data-example="salary-5000">연봉 5,000만 원 직장인</button></li>
+      <li><button type="button" class="example-chip" data-example="salary-4000">연봉 4,000만 원 1인</button></li>
+      <li><button type="button" class="example-chip" data-example="salary-monthly300">월급 300만 원</button></li>
+    </ul>
+
     <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 연봉과 가족 수를 넣어 주세요</h2>
     <form class="box" id="form-net" novalidate autocomplete="off">
       <div class="grid2">
@@ -30,20 +41,40 @@
           <label for="amount" id="amount-lbl">연봉 (만원, 세금 떼기 전)</label>
           <input id="amount" type="number" inputmode="numeric" min="1" step="10" value="4000">
           <small id="amount-hint">= 4,000만원</small>
+          <div class="quick-row" role="group" aria-label="금액 빠르게 더하기">
+            <button type="button" class="quick-btn" data-add="100">+100만</button>
+            <button type="button" class="quick-btn" data-add="500">+500만</button>
+            <button type="button" class="quick-btn" data-add="1000">+1,000만</button>
+            <button type="button" class="quick-btn reset" data-reset>초기화</button>
+          </div>
+          <div class="range-wrap">
+            <input id="amount-slider" type="range" min="0" max="20000" step="100" value="4000" aria-label="연봉 슬라이더 (만원)">
+          </div>
         </div>
         <div class="field">
           <label for="family">공제대상 가족 수 (본인 포함)</label>
-          <input id="family" type="number" inputmode="numeric" min="1" max="20" step="1" value="1">
+          <div class="stepper">
+            <button type="button" data-step="-1" data-for="family" aria-label="가족 수 줄이기">−</button>
+            <input id="family" type="number" inputmode="numeric" min="1" max="20" step="1" value="1">
+            <button type="button" data-step="1" data-for="family" aria-label="가족 수 늘리기">+</button>
+          </div>
           <small>본인·배우자·부양가족을 모두 더한 수예요.</small>
         </div>
         <div class="field">
           <label for="children">8세 이상 20세 이하 자녀 수</label>
-          <input id="children" type="number" inputmode="numeric" min="0" max="19" step="1" value="0">
+          <div class="stepper">
+            <button type="button" data-step="-1" data-for="children" aria-label="자녀 수 줄이기">−</button>
+            <input id="children" type="number" inputmode="numeric" min="0" max="19" step="1" value="0">
+            <button type="button" data-step="1" data-for="children" aria-label="자녀 수 늘리기">+</button>
+          </div>
           <small>자녀 세금 할인에 쓰여요. 없으면 0이에요.</small>
         </div>
       </div>
       <label class="chk"><input type="checkbox" id="meal" checked> 비과세 식대 월 20만원 반영 (식대는 세금을 안 떼요)</label>
       <p class="err" id="err-net" role="alert"></p>
+      <div class="result-actions">
+        <button type="button" class="btn ghost" id="reset-net">새로 입력</button>
+      </div>
     </form>
 
     <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
@@ -53,6 +84,29 @@
         <div class="stat hero"><dt>1년 실수령액 (예상)</dt><dd id="o-net-y">0원</dd></div>
       </dl>
       <p class="result-line" id="net-line"></p>
+
+      <div class="ratio-card">
+        <p class="ratio-title">세전 월급에서 실수령과 공제 비율</p>
+        <div class="ratio-bar" role="img" id="net-ratio-bar" aria-label="세전 월급 대비 실수령과 공제 비율">
+          <span class="rb-blue" id="net-ratio-net" style="width:90%"></span>
+          <span class="rb-gold" id="net-ratio-ded" style="width:10%"></span>
+        </div>
+        <p class="ratio-legend">
+          <span><i class="rb-blue" style="background:#1d4f91"></i>실수령 <b id="net-ratio-net-pct">0%</b></span>
+          <span><i style="background:#d39a2a"></i>공제(보험·세금) <b id="net-ratio-ded-pct">0%</b></span>
+        </p>
+      </div>
+
+      <div class="action-guide">
+        <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
+        <p id="action-net">결과를 불러오는 중이에요…</p>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn" id="copy-net">요약 복사 (가족·지인에게 공유)</button>
+      </div>
+      <p class="copy-msg" id="copy-net-msg" role="status"></p>
+
       <p class="note info">2027년 1월부터 국민연금은 5%, 장기요양보험은 건강보험료의 13.9%예요. 고용보험은 현행 0.9%로 계산했어요(1.0% 인상은 시행령 개정 전).</p>
       <h3>매달 떼는 돈과 받는 돈 (2027년 기준)</h3>
       <div class="tablewrap">
@@ -67,6 +121,15 @@
 
   <!-- 퇴직금 -->
   <section id="sec-sev" hidden>
+    <p class="restored" id="restored-sev" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+    <div class="calc-top">
+      <h2 class="calc-title">내 퇴직금, 얼마나 될까요?</h2>
+      <p class="calc-q">월 급여와 입사·퇴사일만 넣으면 예상 퇴직금과 퇴직소득세를 계산해 드려요.</p>
+    </div>
+    <ul class="example-chips" aria-label="생활 예시로 채우기">
+      <li><button type="button" class="example-chip" data-example="sev-5y">월 300만 원 · 5년 근속</button></li>
+    </ul>
+
     <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 급여와 근무 기간을 넣어 주세요</h2>
     <form class="box" id="form-sev" novalidate autocomplete="off">
       <div class="grid2">
@@ -74,6 +137,12 @@
           <label for="s-pay">월 급여 (만원, 세금 떼기 전 평균)</label>
           <input id="s-pay" type="number" inputmode="numeric" min="1" step="10" value="300">
           <small>퇴사 직전 3개월 평균 월 임금(기본급+고정수당)</small>
+          <div class="quick-row" role="group" aria-label="월 급여 빠르게 더하기">
+            <button type="button" class="quick-btn" data-add-for="s-pay" data-add="10">+10만</button>
+            <button type="button" class="quick-btn" data-add-for="s-pay" data-add="100">+100만</button>
+            <button type="button" class="quick-btn" data-add-for="s-pay" data-add="500">+500만</button>
+            <button type="button" class="quick-btn reset" data-reset-for="s-pay">초기화</button>
+          </div>
         </div>
         <div class="field">
           <label for="s-bonus">연간 상여금 (만원, 없으면 0)</label>
@@ -94,6 +163,9 @@
         </div>
       </div>
       <p class="err" id="err-sev" role="alert"></p>
+      <div class="result-actions">
+        <button type="button" class="btn ghost" id="reset-sev">새로 입력</button>
+      </div>
     </form>
 
     <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
@@ -104,6 +176,29 @@
         <div class="stat"><dt>1일 평균임금</dt><dd id="v-avg">0원</dd></div>
       </dl>
       <p class="result-line" id="sev-line"></p>
+
+      <div class="ratio-card">
+        <p class="ratio-title">퇴직금에서 세후 수령과 세금 비율</p>
+        <div class="ratio-bar" role="img" id="sev-ratio-bar" aria-label="퇴직금 대비 세후 수령과 세금 비율">
+          <span class="rb-green" id="sev-ratio-net" style="width:99%"></span>
+          <span class="rb-gold" id="sev-ratio-tax" style="width:1%"></span>
+        </div>
+        <p class="ratio-legend">
+          <span><i style="background:#0d6b54"></i>세후 수령 <b id="sev-ratio-net-pct">0%</b></span>
+          <span><i style="background:#d39a2a"></i>퇴직소득세 <b id="sev-ratio-tax-pct">0%</b></span>
+        </p>
+      </div>
+
+      <div class="action-guide">
+        <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
+        <p id="action-sev">결과를 불러오는 중이에요…</p>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn" id="copy-sev">요약 복사 (가족·지인에게 공유)</button>
+      </div>
+      <p class="copy-msg" id="copy-sev-msg" role="status"></p>
+
       <p class="note info" id="v-elig"></p>
       <h3>퇴직소득세 참고 추정</h3>
       <div class="tablewrap">
@@ -116,7 +211,7 @@
     </div>
   </section>
 
-  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않습니다. 국세청 근로소득 간이세액표 산정 방식으로 추정한 값이라 실제 급여명세서와 수천 원 차이가 날 수 있고, 상여금·성과급·퇴직금 포함 연봉·중도입사 등은 반영하지 않습니다.</p>
+  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않아요. 이 브라우저에만 최근 입력값을 기억해 두었다가 다음에 그대로 불러옵니다(‘새로 입력’으로 언제든 지울 수 있어요). 국세청 근로소득 간이세액표 산정 방식으로 추정한 값이라 실제 급여명세서와 수천 원 차이가 날 수 있고, 상여금·성과급·퇴직금 포함 연봉·중도입사 등은 반영하지 않습니다.</p>
 </main>
 <script type="module" src="./ui.js"></script>
 </body>

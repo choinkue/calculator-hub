@@ -254,3 +254,88 @@ main { padding-top: 18px; padding-bottom: 44px; }
   html { scroll-behavior: auto; }
   .card { transition: none; }
 }
+
+/* ================= 2026-12-22 친근·실용·재방문 리뉴얼 ================= */
+:root {
+  --blue: #1d4f91;
+  --blue-2: #2f6fb5;
+  --blue-bg: #eef5ff;
+  --warm-gold: #c98a1b;
+  --cream: #fdf8ef;
+  --radius: 20px;
+}
+body {
+  background: linear-gradient(180deg, #fbf8f1 0%, #f6f2e9 100%);
+}
+.top { background: linear-gradient(135deg, #17365d 0%, #1d4f91 100%); }
+.brand-mark { border-radius: 11px; }
+.trust li { background: var(--cream); border-color: #e2d8c6; border-radius: 999px; }
+
+/* 첫 화면 생활 예시 칩 */
+.quick-start {
+  margin: 4px 0 26px;
+  padding: 20px 18px 18px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #17365d 0%, #1d4f91 55%, #2f6fb5 100%);
+  box-shadow: 0 10px 24px rgba(23, 54, 93, .18);
+}
+.qs-head h2 { color: #fff; font-size: 1.42rem; letter-spacing: -.01em; margin-bottom: 4px; }
+.qs-q { color: #dbe7f7; font-size: 1.04rem; font-weight: 600; margin: 0 0 12px; line-height: 1.5; }
+.qs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.qs-chips li { max-width: 100%; min-width: 0; }
+.qs-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 48px; max-width: 100%; padding: 8px 16px;
+  border-radius: 999px; border: 2px solid transparent;
+  background: #fff; color: #17365d; font-size: 1rem; font-weight: 800;
+  text-decoration: none; line-height: 1.35;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .10);
+  transition: border-color .15s, transform .15s;
+}
+.qs-chip:hover { color: #17365d; border-color: #f0c96a; transform: translateY(-1px); }
+.qs-ico { font-size: 1.12rem; line-height: 1; }
+
+/* 카드 — 부드러운 라운드 + 따뜻한 그림자 */
+.card {
+  border-radius: 20px;
+  border: 1.5px solid #e2d8c6;
+  border-top: 5px solid var(--navy);
+  background: linear-gradient(180deg, #fffdf8 0%, #fff 60%);
+  box-shadow: 0 4px 14px rgba(23, 54, 93, .06);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.card-money { border-top-color: var(--emerald); }
+.card:hover { border-color: var(--blue); box-shadow: 0 10px 24px rgba(23, 54, 93, .14); transform: translateY(-2px); }
+.card-ico { border-radius: 16px; }
+.card-go { padding-top: 2px; }
+.card:focus-visible { outline-offset: 3px; }
+
+/* 사용 3단계 — 조금 더 부드럽게 */
+.steps li { border-radius: 18px; background: linear-gradient(135deg, #17365d, #1d4f91); }
+
+/* 공통 블록 */
+.block { border-radius: 20px; }
+.about-more { margin-top: 14px; padding: 16px 18px; border: 1px solid #e2d8c6; border-radius: 18px; background: #fffdf8; }
+.about-more .plain { margin-bottom: .4rem; }
+.about-more .lead { margin: 0; }
+.panel-head { padding-top: 2px; }
+.panel-head .for-who { margin-bottom: 0; }
+
+/* 첫 화면에서 입력까지 가는 거리 줄이기: 히어로 여백 압축 */
+.hero { padding: 10px 2px 14px; }
+.hero h1 { margin-bottom: .55rem; }
+.hero-lead { margin-bottom: .8rem; }
+
+@media (min-width: 640px) {
+  .quick-start { padding: 24px 26px 22px; }
+  .qs-head h2 { font-size: 1.58rem; }
+  .qs-q { font-size: 1.08rem; }
+}
+@media (max-width: 359px) {
+  .qs-chip { font-size: .95rem; padding: 8px 12px; }
+  .quick-start { padding: 16px 14px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .qs-chip { transition: none; }
+  .card:hover, .qs-chip:hover { transform: none; }
+}

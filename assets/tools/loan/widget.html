@@ -9,27 +9,49 @@
 </head>
 <body class="tool">
 <main class="tw" id="app">
-  <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 대출 조건을 넣어 주세요</h2>
-  <ul class="plain-list">
-    <li><b>원리금균등</b> 매달 원금과 이자를 합쳐 똑같은 금액으로 갚아요. 매달 내는 돈이 일정해요.</li>
-    <li><b>원금균등</b> 매달 원금을 똑같이 갚아요. 이자는 점점 줄어 총 이자가 가장 적지만 첫 달 부담이 커요.</li>
-    <li><b>만기일시</b> 매달 이자만 내다가 마지막에 원금 전액을 갚아요. 총 이자가 가장 많아요.</li>
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">이 대출, 매달 얼마씩 갚게 될까요?</h2>
+    <p class="calc-q">원금·금리·기간만 넣으면 3가지 상환 방식을 한눈에 비교해 드려요.</p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="loan-1eok">1억 원 · 4.5% · 30년 주택담보</button></li>
+    <li><button type="button" class="example-chip" data-example="loan-3eok">3억 원 · 4% · 20년</button></li>
+    <li><button type="button" class="example-chip" data-example="loan-credit">신용대출 3,000만 원 · 6% · 5년</button></li>
   </ul>
+
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 대출 조건을 넣어 주세요</h2>
   <form class="box" id="form" novalidate autocomplete="off">
     <div class="grid2">
       <div class="field">
         <label for="principal">대출 원금 (만원)</label>
         <input id="principal" type="number" inputmode="numeric" min="1" step="100" value="10000">
         <small id="principal-hint">= 1억원</small>
+        <div class="quick-row" role="group" aria-label="대출 원금 빠르게 더하기">
+          <button type="button" class="quick-btn" data-add="100">+100만</button>
+          <button type="button" class="quick-btn" data-add="500">+500만</button>
+          <button type="button" class="quick-btn" data-add="1000">+1,000만</button>
+          <button type="button" class="quick-btn reset" data-reset>초기화</button>
+        </div>
+        <div class="range-wrap">
+          <input id="principal-slider" type="range" min="0" max="50000" step="100" value="10000" aria-label="대출 원금 슬라이더 (만원)">
+        </div>
       </div>
       <div class="field">
         <label for="rate">연 금리 (%)</label>
         <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="4.5">
+        <div class="range-wrap">
+          <input id="rate-slider" type="range" min="0" max="15" step="0.1" value="4.5" aria-label="연 금리 슬라이더 (%)">
+        </div>
         <small>고정금리·변동금리 모두 지금 적용되는 금리를 넣으세요.</small>
       </div>
       <div class="field">
         <label for="term">대출 기간</label>
-        <input id="term" type="number" inputmode="numeric" min="1" step="1" value="30">
+        <div class="stepper">
+          <button type="button" id="term-minus" aria-label="대출 기간 줄이기">−</button>
+          <input id="term" type="number" inputmode="numeric" min="1" step="1" value="30">
+          <button type="button" id="term-plus" aria-label="대출 기간 늘리기">+</button>
+        </div>
         <div class="seg" role="radiogroup" aria-label="기간 단위">
           <label><input type="radio" name="unit" value="years" checked><span>년</span></label>
           <label><input type="radio" name="unit" value="months"><span>개월</span></label>
@@ -45,11 +67,52 @@
       </div>
     </div>
     <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
   </form>
+
+  <details class="fold" id="method-fold">
+    <summary>상환 방식이 뭐가 달라요?</summary>
+    <div>
+      <ul class="plain-list">
+        <li><b>원리금균등</b> 매달 원금과 이자를 합쳐 똑같은 금액으로 갚아요. 매달 내는 돈이 일정해요.</li>
+        <li><b>원금균등</b> 매달 원금을 똑같이 갚아요. 이자는 점점 줄어 총 이자가 가장 적지만 첫 달 부담이 커요.</li>
+        <li><b>만기일시</b> 매달 이자만 내다가 마지막에 원금 전액을 갚아요. 총 이자가 가장 많아요.</li>
+      </ul>
+    </div>
+  </details>
 
   <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
   <section id="result" aria-live="polite">
+    <dl class="stats">
+      <div class="stat hero"><dt id="o-first-lbl">첫 달 상환액</dt><dd id="o-first">0원</dd></div>
+      <div class="stat hero"><dt>총 이자</dt><dd id="o-interest">0원</dd></div>
+    </dl>
     <p class="result-line" id="loan-line"></p>
+
+    <div class="ratio-card">
+      <p class="ratio-title">첫 달 상환액에서 원금과 이자 비율</p>
+      <div class="ratio-bar" role="img" id="loan-ratio-bar" aria-label="첫 달 상환액 중 원금과 이자 비율">
+        <span class="rb-blue" id="loan-ratio-principal" style="width:30%"></span>
+        <span class="rb-gold" id="loan-ratio-interest" style="width:70%"></span>
+      </div>
+      <p class="ratio-legend">
+        <span><i style="background:#1d4f91"></i>원금 <b id="loan-ratio-principal-pct">0%</b></span>
+        <span><i style="background:#d39a2a"></i>이자 <b id="loan-ratio-interest-pct">0%</b></span>
+      </p>
+    </div>
+
+    <div class="action-guide">
+      <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
+      <p id="action-loan">결과를 불러오는 중이에요…</p>
+    </div>
+
+    <div class="result-actions">
+      <button type="button" class="btn" id="copy-loan">요약 복사 (가족·지인에게 공유)</button>
+    </div>
+    <p class="copy-msg" id="copy-loan-msg" role="status"></p>
+
     <h3>3가지 상환 방식 비교</h3>
     <div class="tablewrap">
       <table id="cmp">
@@ -79,7 +142,7 @@
     </details>
   </section>
 
-  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않습니다. 이자는 매월 잔액×연금리÷12를 원 단위 절사하고, 거치기간·중도상환수수료·금리 변동·취급 수수료는 반영하지 않은 참고용 값입니다. 실제 상환액은 금융회사 산출 기준에 따라 몇 원~수십 원 차이가 날 수 있습니다.</p>
+  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않아요. 이 브라우저에만 최근 입력값을 기억해 두었다가 다음에 그대로 불러옵니다(‘새로 입력’으로 언제든 지울 수 있어요). 이자는 매월 잔액×연금리÷12를 원 단위 절사하고, 거치기간·중도상환수수료·금리 변동·취급 수수료는 반영하지 않은 참고용 값입니다. 실제 상환액은 금융회사 산출 기준에 따라 몇 원~수십 원 차이가 날 수 있습니다.</p>
 </main>
 <script type="module" src="./ui.js"></script>
 </body>

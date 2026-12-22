@@ -262,7 +262,7 @@ test('허브 HTML 에 7개 패널·7개 카드·추천 대상·사용 3단계·F
 });
 test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 투자탐험가 하나뿐', () => {
   const html = read('index.html');
-  for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '입력 정보 저장 안 함', '2026·2027년 기준 표시', site.lawBasis]) assert.ok(html.includes(t), t);
+  for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '내 브라우저에만 저장', '2026·2027년 기준 표시', site.lawBasis]) assert.ok(html.includes(t), t);
   const home = html.slice(html.indexOf('id="home-view"'), html.indexOf('id="calc-view"'));
   const blogs = [...home.matchAll(/href="(https:\/\/invest-join\.tistory\.com[^"]*)"/g)];
   assert.ok(blogs.length >= 1);

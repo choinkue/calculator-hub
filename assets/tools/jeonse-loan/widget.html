@@ -9,6 +9,15 @@
 </head>
 <body class="tool easy">
 <main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">전세대출, 얼마까지 빌리고 얼마를 마련할까요?</h2>
+    <p class="calc-q">전세보증금과 지역만 고르면 2027년 보증비율 70% 기준으로 계산해 드려요.</p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="jeonse-3eok">전세보증금 3억 · 수도권</button></li>
+    <li><button type="button" class="example-chip" data-example="jeonse-2eok">전세보증금 2억 · 지방</button></li>
+  </ul>
   <p class="note" style="margin:0 0 14px"><strong>70%는 대출 한도가 아니에요.</strong> 빌린 돈 가운데 보증기관이 책임지는 비율이에요. 2027년 1월 1일부터 1주택자에게 적용돼요.</p>
   <form id="form" novalidate autocomplete="off">
     <div class="box">
@@ -22,6 +31,15 @@
           <button type="button" data-v="40000">4억</button>
           <button type="button" data-v="50000">5억</button>
         </div>
+        <div class="quick-row" role="group" aria-label="전세보증금 빠르게 더하기">
+          <button type="button" class="quick-btn" data-add="1000">+1,000만</button>
+          <button type="button" class="quick-btn" data-add="5000">+5,000만</button>
+          <button type="button" class="quick-btn" data-add="10000">+1억</button>
+          <button type="button" class="quick-btn reset" data-reset>초기화</button>
+        </div>
+        <div class="range-wrap">
+          <input id="deposit-slider" type="range" min="0" max="100000" step="1000" value="30000" aria-label="전세보증금 슬라이더 (만원)">
+        </div>
       </div>
       <div class="field">
         <span class="lbl" id="region-lbl">② 전세로 들어갈 집은 어디인가요?</span>
@@ -29,6 +47,9 @@
           <label><input type="radio" name="region" value="capital" checked><span>수도권·규제지역</span></label>
           <label><input type="radio" name="region" value="other"><span>그 밖의 지역</span></label>
         </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn ghost" id="reset">새로 입력</button>
       </div>
     </div>
     <p class="err" id="err" role="alert"></p>
@@ -40,9 +61,40 @@
       <div class="stat hero"><dt>내가 마련할 돈</dt><dd id="o-own">0원</dd></div>
       <div class="stat hero"><dt id="o-g-label">보증기관이 책임지는 금액</dt><dd id="o-g">0원</dd></div>
     </dl>
+
+    <div class="ratio-card">
+      <p class="ratio-title">대출금 중 보증기관과 은행이 책임지는 비율</p>
+      <div class="ratio-bar" role="img" id="guarantee-bar" aria-label="대출금 중 보증기관 책임과 은행 부담 비율">
+        <span class="rb-green" id="bar-guaranteed" style="width:70%"></span>
+        <span class="rb-gold" id="bar-unguaranteed" style="width:30%"></span>
+      </div>
+      <p class="ratio-legend">
+        <span><i style="background:#0d6b54"></i>보증기관 책임 <b id="guaranteed-pct">70%</b></span>
+        <span><i style="background:#d39a2a"></i>은행 부담 <b id="unguaranteed-pct">30%</b></span>
+      </p>
+    </div>
+
+    <div class="bar-card">
+      <p class="ratio-title">보증비율이 낮아지면 보증 금액이 이만큼 줄어요</p>
+      <ul class="bar-rows">
+        <li class="bar-row is-sub"><span class="bar-label">이전</span><span class="bar-track"><i id="bar-prev" style="width:100%"></i></span><span class="bar-val" id="bar-prev-val">-</span></li>
+        <li class="bar-row is-best"><span class="bar-label">2027년</span><span class="bar-track"><i id="bar-new" style="width:88%"></i></span><span class="bar-val" id="bar-new-val">-</span></li>
+      </ul>
+    </div>
+
+    <div class="action-guide">
+      <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
+      <p id="action-jeonse">결과를 불러오는 중이에요…</p>
+    </div>
+
+    <div class="result-actions">
+      <button type="button" class="btn" id="copy-jeonse">요약 복사 (가족에게 공유)</button>
+    </div>
+    <p class="copy-msg" id="copy-jeonse-msg" role="status"></p>
+
     <p class="hint" id="detail"></p>
   </div>
-  <p class="note info">대출 가능액은 보증금의 80%, 최대 2억원으로 가정한 참고값이에요. 실제 한도는 보증기관(HF·HUG·SGI), 은행, 소득, 보유주택에 따라 더 적거나 안 나올 수 있어요. 수도권·규제지역에 집이 있지만 한 번도 살지 않고 세를 준 1주택자는 2027년부터 신규 전세대출 보증이 원칙적으로 제한돼요. 입력값은 저장·전송하지 않아요.</p>
+  <p class="note info">대출 가능액은 보증금의 80%, 최대 2억원으로 가정한 참고값이에요. 실제 한도는 보증기관(HF·HUG·SGI), 은행, 소득, 보유주택에 따라 더 적거나 안 나올 수 있어요. 수도권·규제지역에 집이 있지만 한 번도 살지 않고 세를 준 1주택자는 2027년부터 신규 전세대출 보증이 원칙적으로 제한돼요. 입력값은 서버로 보내지 않고 이 브라우저에만 기억해 둬요.</p>
 </main>
 <script type="module" src="./ui.js"></script>
 </body>

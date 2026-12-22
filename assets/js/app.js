@@ -35,11 +35,31 @@
     }
   }
 
-  function bindFrame(iframe) {
+  /* ---------- 생활 예시 칩 → iframe 위젯으로 예시 전달 ---------- */
+  var pendingExamples = {};
+
+  function postExample(iframe, id, ex) {
+    try {
+      iframe.contentWindow.postMessage({ type: 'calc-hub:example', widget: id, example: ex }, '*');
+    } catch (e) { /* 교차 오리진이어도 postMessage 는 동작합니다 */ }
+  }
+
+  function sendExample(panel) {
+    var id = panel.getAttribute('data-calc');
+    var ex = pendingExamples[id];
+    if (!ex) return;
+    var iframe = panel.querySelector('iframe.frame');
+    if (!iframe || !iframe.contentWindow) return;
+    postExample(iframe, id, ex);
+    delete pendingExamples[id];
+  }
+
+  function bindFrame(iframe, panel) {
     if (iframe.getAttribute('data-bound')) return;
     iframe.setAttribute('data-bound', '1');
     var observed = false;
     function onLoad() {
+      sendExample(panel);
       if (fit(iframe)) {
         iframe.classList.remove('fixed');
         iframe.setAttribute('scrolling', 'no');
@@ -64,8 +84,19 @@
     var iframe = panel.querySelector('iframe.frame');
     if (!iframe) return;
     var url = widgetUrl(panel);
-    bindFrame(iframe);
-    if (iframe.getAttribute('src') !== url) iframe.setAttribute('src', url);
+    bindFrame(iframe, panel);
+    if (iframe.getAttribute('src') !== url) {
+      iframe.setAttribute('src', url);
+    } else {
+      // 이미 열려 있던 계산기면 바로 예시를 채웁니다(위젯 리스너 등록을 기다려 한 번 더 보냄).
+      var id = panel.getAttribute('data-calc');
+      var ex = pendingExamples[id];
+      if (ex) {
+        postExample(iframe, id, ex);
+        delete pendingExamples[id];
+        setTimeout(function () { postExample(iframe, id, ex); }, 250);
+      }
+    }
   }
 
   function activatePanel(panel) {
@@ -132,6 +163,8 @@
     if (!a || a.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     var target = a.getAttribute('data-route');
+    var ex = a.getAttribute('data-example');
+    if (ex && target) pendingExamples[target.replace(/^#/, '')] = ex;
     if (location.hash === target) route();
     else location.hash = target;
   });

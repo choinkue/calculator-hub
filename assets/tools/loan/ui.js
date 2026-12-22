@@ -1,8 +1,19 @@
 import { compareAll, validate, won } from '../lib/loan.js';
+import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools } from '../lib/friendly.js';
+import { reportHeight } from '../lib/frame-height.js';
 
 const $ = (s) => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const radio = (name) => document.querySelector(`input[name=${name}]:checked`).value;
+const KEY = 'loan';
+
+const DEFAULTS = { principal: 10000, rate: 4.5, term: 30, unit: 'years', method: 'equal' };
+const EXAMPLES = {
+  'loan-1eok': { principal: 10000, rate: 4.5, term: 30, unit: 'years', method: 'equal' },
+  'loan-3eok': { principal: 30000, rate: 4, term: 20, unit: 'years', method: 'equal' },
+  'loan-credit': { principal: 3000, rate: 6, term: 5, unit: 'years', method: 'equal' }
+};
+let lastResult = null;
 
 function read() {
   const unit = radio('unit');
@@ -36,7 +47,7 @@ function compareChart(list) {
     const y = 4 + i * rowH;
     el('text', { x: 0, y: y + 15, 'font-size': 17, fill: '#0f2942', 'font-weight': 800 }, svg).textContent = s.label;
     const w = Math.max(4, ((W - 4) * s.totalInterest) / max);
-    el('rect', { x: 0, y: y + 21, width: w, height: 16, rx: 4, fill: i === 0 ? '#163a5f' : i === 1 ? '#0d6b54' : '#b45309' }, svg);
+    el('rect', { x: 0, y: y + 21, width: w, height: 16, rx: 4, fill: i === 0 ? '#1d4f91' : i === 1 ? '#0d6b54' : '#c98a1b' }, svg);
     const t = el('text', { x: Math.min(w + 6, W - 100), y: y + 36, 'font-size': 15, 'font-weight': 700, fill: w > W - 110 ? '#fff' : '#16233a' }, svg);
     t.textContent = won(s.totalInterest);
     if (w > W - 110) t.setAttribute('x', Math.max(4, w - 100));
@@ -54,7 +65,7 @@ function monthChart(s) {
     const x = pad + i * bw;
     const hp = ((H - 12) * r.principal) / max;
     const hi = ((H - 12) * r.interest) / max;
-    el('rect', { x: x.toFixed(2), y: (H - 6 - hp).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hp.toFixed(2), fill: '#163a5f' }, svg);
+    el('rect', { x: x.toFixed(2), y: (H - 6 - hp).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hp.toFixed(2), fill: '#1d4f91' }, svg);
     el('rect', { x: x.toFixed(2), y: (H - 6 - hp - hi).toFixed(2), width: Math.max(bw - (bw > 3 ? 1 : 0), 0.6).toFixed(2), height: hi.toFixed(2), fill: '#c9971c' }, svg);
   });
   el('line', { x1: pad, x2: W - pad, y1: H - 6, y2: H - 6, stroke: '#9fb0c6', 'stroke-width': 1 }, svg);
@@ -67,7 +78,7 @@ function render() {
   const err = validate(input);
   $('#err').textContent = err;
   $('#result').hidden = !!err;
-  if (err) return;
+  if (err) { lastResult = null; return; }
 
   const list = compareAll(input);
   const minInt = Math.min(...list.map((s) => s.totalInterest));
@@ -84,7 +95,22 @@ function render() {
   const eq = list[0];
   $('#cmp-note').textContent = `총 이자가 가장 적은 방식은 ${best.label}(${won(best.totalInterest)})이고, 원리금균등과 비교해 ${won(eq.totalInterest - best.totalInterest)} 차이입니다. 초록 배경이 총 이자 최소 방식입니다.`;
   const sel = list.find((s) => s.method === input.method);
+  lastResult = { input, list, sel, best };
   $('#loan-line').textContent = `원금 ${won(input.principal)}을(를) 연 ${input.annualRate}%로 ${input.months}개월 갚으면, ${sel.label}은 첫 달 ${won(sel.first)}, 총 이자는 ${won(sel.totalInterest)}이에요.`;
+
+  const firstRow = sel.rows[0];
+  const prinPct = firstRow.payment > 0 ? Math.min(100, Math.max(0, (firstRow.principal / firstRow.payment) * 100)) : 0;
+  const intPct = 100 - prinPct;
+  $('#o-first-lbl').textContent = `${sel.label} 첫 달 상환액`;
+  $('#o-first').textContent = won(sel.first);
+  $('#o-interest').textContent = won(sel.totalInterest);
+  $('#loan-ratio-principal').style.width = prinPct.toFixed(1) + '%';
+  $('#loan-ratio-interest').style.width = Math.max(0.8, intPct).toFixed(1) + '%';
+  $('#loan-ratio-principal-pct').textContent = prinPct.toFixed(1) + '%';
+  $('#loan-ratio-interest-pct').textContent = intPct.toFixed(1) + '%';
+  $('#loan-ratio-bar').setAttribute('aria-label', `첫 달 상환액 ${won(firstRow.payment)} 중 원금 ${prinPct.toFixed(1)}%, 이자 ${intPct.toFixed(1)}%`);
+
+  $('#action-loan').textContent = `총 이자를 가장 줄이려면 ${best.label}(${won(best.totalInterest)})이에요. 첫 달 부담이 커도 괜찮으면 ${best.label}, 매달 같은 금액이 편하면 원리금균등을 고르세요.`;
 
   const cc = $('#chart-cmp');
   cc.innerHTML = '';
@@ -110,6 +136,99 @@ function render() {
   sb.appendChild(frag);
 }
 
-$('#form').addEventListener('input', render);
+function collect() {
+  return { principal: $('#principal').value, rate: $('#rate').value, term: $('#term').value, unit: radio('unit'), method: radio('method') };
+}
+function save() { saveState(KEY, collect()); }
+
+function syncSliders() {
+  const p = Number($('#principal').value), r = Number($('#rate').value);
+  if (Number.isFinite(p)) $('#principal-slider').value = String(Math.max(0, Math.min(50000, p)));
+  if (Number.isFinite(r)) $('#rate-slider').value = String(Math.max(0, Math.min(15, r)));
+}
+
+function syncExampleChips() {
+  const cur = collect();
+  document.querySelectorAll('.example-chip').forEach((b) => {
+    const ex = EXAMPLES[b.dataset.example];
+    const on = !!ex && Object.keys(ex).every((k) => String(ex[k]) === String(cur[k]));
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function applyState(st) {
+  if (!st) return;
+  if (st.principal !== undefined) $('#principal').value = st.principal;
+  if (st.rate !== undefined) $('#rate').value = st.rate;
+  if (st.term !== undefined) $('#term').value = st.term;
+  const setRadio = (name, val) => {
+    const el = document.querySelector(`input[name=${name}][value="${val}"]`);
+    if (el) el.checked = true;
+  };
+  if (st.unit) setRadio('unit', st.unit);
+  if (st.method) setRadio('method', st.method);
+  syncSliders();
+}
+
+function applyExample(id) {
+  const ex = EXAMPLES[id];
+  if (!ex) return;
+  applyState(ex);
+  save();
+  syncExampleChips();
+  render();
+}
+
+function reset() {
+  applyState(DEFAULTS);
+  clearSaved(KEY);
+  $('#restored').hidden = true;
+  save();
+  syncExampleChips();
+  render();
+}
+
+function summary() {
+  if (!lastResult) return '';
+  const { input, sel, best } = lastResult;
+  return [
+    `대출 ${won(input.principal)} · 연 ${input.annualRate}% · ${input.months}개월`,
+    `${sel.label}: 첫 달 ${won(sel.first)} · 총 이자 ${won(sel.totalInterest)} · 총 상환 ${won(sel.totalPayment)}`,
+    `총 이자 최소: ${best.label} ${won(best.totalInterest)} · 참고용 계산기 허브`
+  ].join('\n');
+}
+
+$('#form').addEventListener('input', () => { render(); syncSliders(); syncExampleChips(); save(); });
 $('#form').addEventListener('submit', (e) => e.preventDefault());
-render();
+document.querySelectorAll('.example-chip').forEach((b) => b.addEventListener('click', () => applyExample(b.dataset.example)));
+$('#term-minus').addEventListener('click', () => {
+  const el = $('#term'); el.value = String(Math.max(1, (Number(el.value) || 1) - 1));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+$('#term-plus').addEventListener('click', () => {
+  const el = $('#term'); el.value = String(Math.min(600, (Number(el.value) || 0) + 1));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+$('#rate-slider').addEventListener('input', () => {
+  $('#rate').value = $('#rate-slider').value;
+  $('#rate').dispatchEvent(new Event('input', { bubbles: true }));
+});
+bindAmountTools({
+  inputId: 'principal', sliderId: 'principal-slider',
+  addSel: '.quick-btn[data-add]', resetSel: '.quick-btn[data-reset]',
+  min: 0, max: 50000, step: 100
+});
+$('#reset').addEventListener('click', reset);
+bindCopy('copy-loan', 'copy-loan-msg', summary);
+onExample('loan', applyExample);
+
+(function init() {
+  const saved = loadSaved(KEY);
+  if (saved) { applyState(saved); }
+  syncSliders();
+  syncExampleChips();
+  render();
+  if (saved) showRestored($('#restored'));
+  reportHeight('loan-widget:height', $('#app'));
+})();

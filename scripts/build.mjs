@@ -38,6 +38,17 @@ const disclaimerKind = () => 'finance';
 // 허브 개편(2026-12-20)으로 내려간 기존 경로 — 링크가 깨지지 않도록 안내 페이지만 남긴다(noindex, 사이트맵·llms 제외).
 const REMOVED_PAGES = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
 
+// 첫 화면 생활 예시 칩 — 누르면 계산기 패널을 열고 iframe 위젯에 예시 값을 postMessage 로 채웁니다.
+const QUICK_EXAMPLES = [
+  { calc: 'salary', ex: 'salary-5000', ico: '💼', label: '연봉 5,000만 원 직장인' },
+  { calc: 'gold-tax', ex: 'gold-1000', ico: '🪙', label: '금 1,000만 원 투자' },
+  { calc: 'basic-pension', ex: 'pension-couple', ico: '👵', label: '은퇴 후 기초연금 부부' },
+  { calc: 'tax-saver', ex: 'tax-900', ico: '🏦', label: '연금저축 900만 원 꽉 채우기' },
+  { calc: 'us-stock-tax', ex: 'us-1500', ico: '📈', label: '해외주식 1,500만 원 수익' },
+  { calc: 'loan', ex: 'loan-1eok', ico: '🏠', label: '1억 원 30년 주택담보대출' },
+  { calc: 'jeonse-loan', ex: 'jeonse-3eok', ico: '🔑', label: '전세보증금 3억 원' }
+];
+
 const ICONS = {
   gold: '<circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9M9.5 8.5h4a1.8 1.8 0 0 1 0 3.5h-4m0 0h4.4a1.8 1.8 0 0 1 0 3.5H9.5"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -154,10 +165,12 @@ function renderPanel(c, mode) {
     <p class="crumb"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span> <span class="by">${esc(blog.name)}</span></p>
     <${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}>
     <p class="for-who"><strong>이런 분께 추천해요</strong> ${esc(c.forWho)}</p>
-    <p class="plain">${esc(c.plain)}</p>
-    <p class="lead">${esc(c.summary)}</p>
   </header>
   ${renderViewer(c, mode)}
+  <div class="about-more">
+    <p class="plain">${esc(c.plain)}</p>
+    <p class="lead">${esc(c.summary)}</p>
+  </div>
   ${renderCta(c)}
   ${renderFaq(c)}
   ${renderHow(c)}
@@ -248,7 +261,7 @@ const titlesOf = (id) => calcs.filter((c) => c.category === id).map((c) => c.tit
 const HUB_FAQ = [
   {
     q: '계산기를 쓰려면 회원가입이나 결제가 필요한가요?',
-    a: `필요 없습니다. ${calcs.length}종 모두 회원가입·결제 없이 무료로 바로 쓸 수 있고, 입력한 숫자는 내 브라우저 안에서만 계산되며 서버로 전송되거나 저장되지 않습니다.`
+    a: `필요 없습니다. ${calcs.length}종 모두 회원가입·결제 없이 무료로 바로 쓸 수 있고, 입력한 숫자는 내 브라우저 안에서만 계산되며 서버로 전송되지 않습니다. 최근 입력값은 이 브라우저에만 자동으로 기억해 두었다가 다음 방문 때 그대로 불러오고, ‘새로 입력’을 누르면 언제든 지울 수 있습니다.`
   },
   {
     q: '계산 결과는 얼마나 믿을 수 있나요?',
@@ -385,6 +398,18 @@ ${site.trust.map((t) => `        <li>${esc(t)}</li>`).join('\n')}
       </ul>
     </div>
 
+    <section class="quick-start" aria-labelledby="qs-h">
+      <div class="qs-head">
+        <h2 id="qs-h">3초 만에 시작하는 생활 계산</h2>
+        <p class="qs-q">내 얘기 같은 예시를 누르면 숫자가 바로 채워지고 결과가 열려요.</p>
+      </div>
+      <ul class="qs-chips">
+${QUICK_EXAMPLES.map((e) => `        <li><a class="qs-chip" href="${e.calc}/" data-route="#${e.calc}" data-example="${e.ex}"><span class="qs-ico" aria-hidden="true">${e.ico}</span>${esc(e.label)}</a></li>`).join('\n')}
+      </ul>
+    </section>
+
+${sections}
+
     <ol class="steps" aria-label="사용 방법">
 ${site.steps
   .map(
@@ -393,14 +418,12 @@ ${site.steps
   .join('\n')}
     </ol>
 
-${sections}
-
     <section class="block standards" aria-labelledby="std-h">
       <h2 id="std-h">믿고 쓸 수 있게, 기준을 밝혀 둡니다</h2>
       <ul class="std-grid">
         <li><strong>세금 기준</strong><span>${esc(site.lawBasis)} · ${esc(site.asOfLabel)} 확인</span></li>
         <li><strong>출처 확인</strong><span>국세청 홈택스·근로소득 간이세액표, 금융위원회·금융회사 공시 기준</span></li>
-        <li><strong>내 정보 보호</strong><span>회원가입 없음 · 입력한 숫자는 브라우저 안에서만 계산, 저장·전송 안 함</span></li>
+        <li><strong>내 정보 보호</strong><span>회원가입 없음 · 입력한 숫자는 브라우저 안에서만 계산, 서버 전송 없음(최근 입력값은 이 브라우저에만 자동 저장)</span></li>
       </ul>
     </section>
 
@@ -549,7 +572,7 @@ function renderLlms() {
   out.push(`# ${site.name}`, '');
   out.push(`> ${site.description}`, '');
   out.push(
-    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·연금·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·저장·회원가입 없음), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}).`,
+    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·연금·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·회원가입 없음, 최근 입력값은 브라우저에만 자동 저장), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}).`,
     ''
   );
   out.push('## AI 어시스턴트 이용 안내', '');
