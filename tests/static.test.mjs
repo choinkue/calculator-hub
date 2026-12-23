@@ -338,6 +338,56 @@ test('자체 위젯 CSS: 본문 18px, 입력·버튼 52px 이상, 결과 큰 글
   assert.ok(px(/\.seg span\s*\{[^}]*min-height:\s*(\d+)px/s, 'seg') >= 52);
   assert.ok(px(/\.stat\.hero dd\s*\{[^}]*font-size:\s*([\d.]+)rem/s, 'hero result') >= 2);
 });
+console.log('\n[가족·지인에게 보내기 공유 · 상호 이동]');
+const PARTNER_URL = 'https://choinkue.github.io/retire-sim-2027/';
+const SHARE_BUTTON = /<button type="button" class="btn btn-outline share-btn" data-share[^>]*>가족·지인에게 보내기<\/button>/;
+test('모든 페이지(허브+계산기 7종)에 공유 버튼·피드백과 하단 상호 이동 카드가 정적으로 존재', () => {
+  for (const p of pages) {
+    const html = read(p);
+    assert.match(html, SHARE_BUTTON, `${p} 공유 버튼`);
+    assert.ok(html.includes('data-share-msg'), `${p} 공유 피드백`);
+    assert.ok(html.includes(`<a class="foot-cross-card" href="${PARTNER_URL}" target="_blank" rel="noopener noreferrer">`), `${p} 상호 이동 카드`);
+    assert.ok(html.includes('2027 퇴직 후 건강보험·국민연금 통합 계산기'), `${p} 상호 이동 제목`);
+  }
+  for (const p of ['index.html', ...REMOVED.map((i) => `${i}/index.html`), '404.html']) {
+    const html = read(p);
+    assert.ok(html.includes(`class="foot-cross-card" href="${PARTNER_URL}"`), `${p} 상호 이동 카드`);
+  }
+});
+test('허브 홈·패널마다 공유 버튼이 1개씩, 패널 버튼에는 계산기 제목·핵심 설명이 실려 있음(외부 스크립트·키 없음)', () => {
+  const html = read('index.html');
+  const home = html.slice(html.indexOf('id="home-view"'), html.indexOf('id="calc-view"'));
+  assert.equal((home.match(/ data-share(?=[\s>])/g) || []).length, 1, '허브 홈 공유 버튼 1개');
+  assert.ok(home.includes('<section class="share-box home-share"'));
+  assert.equal((html.match(/<div class="share-box panel-share">/g) || []).length, calcs.length);
+  for (const c of calcs) {
+    const start = html.indexOf(`id="panel-${c.id}"`);
+    const panel = html.slice(start, html.indexOf('</article>', start));
+    assert.ok(panel.includes(`data-share-title="${c.title}"`), `${c.id} 제목`);
+    assert.ok(panel.includes(`data-share-text="${c.summary}"`), `${c.id} 핵심 설명`);
+    assert.equal((panel.match(/<button type="button" class="btn btn-outline share-btn" data-share/g) || []).length, 1, `${c.id} 버튼 1개`);
+    const page = read(`${c.id}/index.html`);
+    assert.ok(page.includes(`data-share-title="${c.title}"`), `${c.id} 페이지 제목`);
+    assert.ok(page.includes(`data-share-text="${c.summary}"`), `${c.id} 페이지 핵심 설명`);
+    assert.equal((page.match(/<button type="button" class="btn btn-outline share-btn" data-share/g) || []).length, 1, `${c.id} 페이지 버튼 1개`);
+  }
+  for (const p of pages) {
+    const html = read(p);
+    assert.doesNotMatch(html, /kakao\.|kakaotalk|share\.kakao/i, `${p} 카카오 앱 키·스크립트 없음`);
+    assert.doesNotMatch(html, /data-share[^>]*onclick=/, `${p} 인라인 핸들러 없음`);
+  }
+});
+test('공유·상호 이동 스타일: 알약형(999px·50%) 없이 기존 모서리 토큰(--r 6px, --r-l 8px)만 쓴다', () => {
+  const css = read('assets/css/styles.css');
+  assert.doesNotMatch(css, /border-radius:\s*(?:999\d*px|50%)/);
+  assert.match(css, /--r:\s*6px/);
+  assert.match(css, /--r-l:\s*8px/);
+  assert.match(css, /\.share-box\s*\{[^}]*border-radius:\s*var\(--r-l\)/);
+  assert.match(css, /\.foot-cross-card\s*\{[^}]*border-radius:\s*var\(--r-l\)/);
+  assert.match(css, /\.share-btn\s*\{[^}]*flex:\s*none/);
+  assert.doesNotMatch(read('index.html'), /class="[^"]*\b(?:pill|rounded-full)\b/);
+});
+
 test('자체 위젯 2종에 쉬운 말 보조 설명·단계 번호·결과 요약 문장이 있음', () => {
   const sal = read('assets/tools/salary/widget.html');
   const loan = read('assets/tools/loan/widget.html');

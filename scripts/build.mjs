@@ -167,6 +167,18 @@ function renderDisclaimer(c) {
 </aside>`;
 }
 
+/* 가족·지인에게 보내기 — app.js 가 navigator.share(Web Share API)를 먼저 쓰고,
+ * 지원하지 않는 브라우저(PC 등)에서는 제목·핵심 설명·현재 주소를 클립보드로 복사합니다. */
+const SHARE_LABEL = '가족·지인에게 보내기';
+function renderShareBox(c) {
+  const attrs = c ? ` data-share-title="${esc(c.title)}" data-share-text="${esc(c.summary)}"` : '';
+  return `<div class="share-box panel-share">
+  <p class="share-lead"><strong>이 계산기가 도움이 됐다면</strong> 가족·지인에게 문자·카카오톡으로 보내 주세요.</p>
+  <button type="button" class="btn btn-outline share-btn" data-share${attrs}>${SHARE_LABEL}</button>
+  <p class="share-msg" data-share-msg role="status" aria-live="polite"></p>
+</div>`;
+}
+
 function renderRelated(c, mode) {
   return `<nav class="block related" aria-label="함께 쓰면 좋은 계산기">
   <h3>함께 쓰면 좋은 계산기</h3>
@@ -214,6 +226,7 @@ function renderPanel(c, mode) {
     <p class="plain">${esc(c.plain)}</p>
     <p class="lead">${esc(c.summary)}</p>
   </div>
+  ${renderShareBox(c)}
   ${renderCta(c)}
   ${renderFaq(c)}${mode === 'page' ? money.adSlot('middle') : ''}
   ${renderHow(c)}${mode === 'page' ? money.affiliateBox(c.id) : ''}
@@ -265,6 +278,13 @@ function renderFooter(mode) {
       <span aria-hidden="true">·</span>
       <a href="${up}sitemap.xml">sitemap.xml</a>
     </p>
+    <aside class="foot-cross" aria-label="함께 쓰면 좋은 계산기">
+      <a class="foot-cross-card" href="${esc(site.partner.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="foot-cross-kicker">${esc(site.partner.kicker)}</span>
+        <strong>${esc(site.partner.title)}</strong>
+        <span class="foot-cross-desc">${esc(site.partner.desc)}</span>
+      </a>
+    </aside>
   </div>
 </footer>`;
 }
@@ -503,6 +523,12 @@ ${site.steps
         <li><strong>출처 확인</strong><span>국세청 홈택스·근로소득 간이세액표, 금융위원회·금융회사 공시 기준</span></li>
         <li><strong>내 정보 보호</strong><span>회원가입 없음 · 입력한 숫자는 브라우저 안에서만 계산, 서버 전송 없음(최근 입력값은 이 브라우저에만 자동 저장)</span></li>
       </ul>
+    </section>
+
+    <section class="share-box home-share" aria-label="가족·지인에게 보내기">
+      <p class="share-lead"><strong>이 계산기 모음이 도움이 됐다면</strong> 가족·지인에게 문자·카카오톡으로 보내 주세요.</p>
+      <button type="button" class="btn btn-outline share-btn" data-share>${SHARE_LABEL}</button>
+      <p class="share-msg" data-share-msg role="status" aria-live="polite"></p>
     </section>
 
     <section class="block blogs" aria-labelledby="blogs-h">

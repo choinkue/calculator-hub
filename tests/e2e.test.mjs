@@ -769,6 +769,113 @@ console.log('\n[생활 예시 칩 · 입력값 기억하기(재방문)]');
 }
 
 /* ------------------------------------------------------------------ */
+console.log('\n[가족·지인에게 보내기 공유 · 상호 이동 카드]');
+const PARTNER = 'https://choinkue.github.io/retire-sim-2027/';
+{
+  const { context, newPage, errors } = await newCtx({ width: 390, height: 844 });
+  const page = await newPage();
+  const mockShare = () => page.evaluate(() => {
+    window.__shared = null;
+    Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.__shared = d; return Promise.resolve(); } });
+  });
+  await test('허브 홈: 공유 버튼이 보이고 navigator.share 로 제목·설명·허브 주소를 넘긴다', async () => {
+    await page.goto(`${BASE}/`);
+    const btn = page.locator('.home-share [data-share]');
+    assert.equal(await btn.isVisible(), true);
+    assert.equal((await btn.innerText()).trim(), '가족·지인에게 보내기');
+    await btn.scrollIntoViewIfNeeded();
+    await mockShare();
+    await btn.click();
+    await page.waitForFunction(() => window.__shared !== null);
+    const shared = await page.evaluate(() => window.__shared);
+    assert.equal(shared.url, 'https://choinkue.github.io/calculator-hub/');
+    assert.match(shared.title, /계산기 허브/);
+    assert.match(shared.text, /연봉 실수령액/);
+    assert.match(await page.locator('.home-share [data-share-msg]').innerText(), /공유했습니다/);
+    assert.deepEqual(errors, []);
+  });
+  await test('허브 패널(#salary): 제목·핵심 설명·#salary 주소를 공유한다', async () => {
+    await page.goto(`${BASE}/#salary`);
+    await page.waitForSelector('#panel-salary:not([hidden])');
+    await mockShare();
+    await page.click('#panel-salary .panel-share [data-share]');
+    await page.waitForFunction(() => window.__shared !== null);
+    const shared = await page.evaluate(() => window.__shared);
+    const salary = calcs.find((c) => c.id === 'salary');
+    assert.equal(shared.title, salary.title);
+    assert.equal(shared.text, salary.summary);
+    assert.equal(shared.url, 'https://choinkue.github.io/calculator-hub/#salary');
+    assert.deepEqual(errors, []);
+  });
+  await test('독립 페이지(/loan/): 공유 주소는 canonical 주소, 제목·설명은 이 계산기 것', async () => {
+    await page.goto(`${BASE}/loan/`);
+    await mockShare();
+    await page.locator('.panel-share [data-share]').click();
+    await page.waitForFunction(() => window.__shared !== null);
+    const shared = await page.evaluate(() => window.__shared);
+    const loan = calcs.find((c) => c.id === 'loan');
+    assert.equal(shared.url, 'https://choinkue.github.io/calculator-hub/loan/');
+    assert.equal(shared.title, loan.title);
+    assert.equal(shared.text, loan.summary);
+    assert.match(await page.locator('.panel-share [data-share-msg]').innerText(), /공유했습니다/);
+    assert.deepEqual(errors, []);
+  });
+  await test('하단 상호 이동 카드: 2027 퇴직 후 건강보험·국민연금 계산기로 새 탭·안전 속성, 허브·계산기 모두에 표시', async () => {
+    await page.goto(`${BASE}/`);
+    const card = page.locator('.foot-cross-card');
+    await card.scrollIntoViewIfNeeded();
+    assert.equal(await card.isVisible(), true);
+    assert.equal(await card.getAttribute('href'), PARTNER);
+    assert.equal(await card.getAttribute('target'), '_blank');
+    assert.equal(await card.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await card.innerText(), /2027 퇴직 후 건강보험·국민연금 통합 계산기/);
+    await page.goto(`${BASE}/#gold-tax`);
+    await page.waitForSelector('#panel-gold-tax:not([hidden])');
+    assert.equal(await page.locator('.foot-cross-card').getAttribute('href'), PARTNER);
+    await page.goto(`${BASE}/salary/`);
+    assert.equal(await page.locator('.foot-cross-card').getAttribute('href'), PARTNER);
+  });
+  await context.close();
+}
+{
+  // Web Share API 가 없는 환경(PC 등): 제목·설명·주소를 클립보드로 복사하는 폴백
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await context.route('https://choinkue.github.io/**', (route) => route.fulfill({ status: 200, headers: CORS, body: STUB('stub') }));
+  await context.addInitScript(() => { try { delete Navigator.prototype.share; } catch (e) { /* 이미 없음 */ } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await test('미지원 환경: 누르면 제목·설명·주소를 복사하고 "복사했습니다"를 보여 준다', async () => {
+    await page.goto(`${BASE}/#salary`);
+    await page.waitForSelector('#panel-salary:not([hidden])');
+    assert.equal(await page.evaluate(() => typeof navigator.share), 'undefined');
+    await page.evaluate(() => navigator.clipboard.writeText('__sentinel__'));
+    await page.click('#panel-salary .panel-share [data-share]');
+    await page.waitForFunction(() => /복사했습니다/.test(document.querySelector('#panel-salary [data-share-msg]').textContent));
+    const salary = calcs.find((c) => c.id === 'salary');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+      `${salary.title}\n${salary.summary}\nhttps://choinkue.github.io/calculator-hub/#salary`);
+    await page.click('#panel-salary .panel-share [data-share]');
+    await page.waitForTimeout(80);
+    assert.match(await page.locator('#panel-salary [data-share-msg]').innerText(), /복사했습니다/);
+    assert.deepEqual(errors, []);
+  });
+  await test('취소(AbortError)는 조용히 무시하고, 다른 오류면 복사로 대체', async () => {
+    await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: () => Promise.reject(Object.assign(new Error('cancel'), { name: 'AbortError' })) }); });
+    await page.evaluate(() => navigator.clipboard.writeText('__sentinel__'));
+    await page.click('#panel-salary .panel-share [data-share]');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '__sentinel__');
+    await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: () => Promise.reject(new Error('not allowed')) }); });
+    await page.click('#panel-salary .panel-share [data-share]');
+    await page.waitForFunction(() => /복사했습니다/.test(document.querySelector('#panel-salary [data-share-msg]').textContent));
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /#salary$/);
+    assert.deepEqual(errors, []);
+  });
+  await context.close();
+}
+
+/* ------------------------------------------------------------------ */
 await browser.close();
 server.close();
 console.log(`\nE2E: ${passed} 통과, ${failures.length} 실패  (대상: 계산기 7종 — 외부 위젯 3 + 자체 위젯 4)`);

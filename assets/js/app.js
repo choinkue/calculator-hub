@@ -120,6 +120,70 @@
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 3))); } catch (e) { /* 저장 생략 */ }
   }
 
+  /* ---------- 가족·지인에게 보내기 (허브·계산기 공통) ----------
+   * navigator.share(Web Share API)를 먼저 쓰고, 지원하지 않는 브라우저(PC 등)에서는
+   * 제목·핵심 설명·현재 페이지 주소를 클립보드로 복사한 뒤 짧은 피드백을 보여 줍니다. */
+  function shareUrl(btn) {
+    var canonical = document.querySelector('link[rel="canonical"]');
+    var base = (canonical ? canonical.href : location.href).replace(/#.*$/, '');
+    if (mode === 'hub') {
+      var id = '';
+      try { id = decodeURIComponent(location.hash.replace(/^#/, '')); } catch (e) { id = ''; }
+      if (Object.prototype.hasOwnProperty.call(panels, id)) return base + '#' + id;
+    }
+    return base;
+  }
+  function shareData(btn) {
+    var title = btn.getAttribute('data-share-title') || document.title;
+    var meta = document.querySelector('meta[name="description"]');
+    var desc = btn.getAttribute('data-share-text') || (meta && meta.getAttribute('content')) || '';
+    return { title: title, text: desc, url: shareUrl(btn) };
+  }
+  function shareSay(btn, text) {
+    var box = btn.closest ? btn.closest('.share-box') : null;
+    var msg = box && box.querySelector('[data-share-msg]');
+    if (msg) msg.textContent = text;
+  }
+  function copyForShare(btn, full) {
+    var done = function () { shareSay(btn, '요약과 주소를 복사했습니다. 메신저에 붙여넣으세요.'); };
+    var fail = function () {
+      var ta = document.createElement('textarea');
+      ta.value = full;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      if (ok) done(); else shareSay(btn, '자동 복사가 안 됩니다. 주소창의 주소를 직접 복사해 주세요.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(done, fail);
+    else fail();
+  }
+  function share(btn) {
+    var d = shareData(btn);
+    var full = d.title + '\n' + d.text + '\n' + d.url;
+    if (typeof navigator.share !== 'function') { copyForShare(btn, full); return; }
+    var pending;
+    try { pending = navigator.share({ title: d.title, text: d.text, url: d.url }); }
+    catch (e) { copyForShare(btn, full); return; }
+    if (!pending || typeof pending.then !== 'function') { copyForShare(btn, full); return; }
+    pending.then(
+      function () { shareSay(btn, '가족·지인에게 보낼 내용을 공유했습니다.'); },
+      function (err) {
+        if (err && err.name === 'AbortError') return; // 사용자가 공유창을 닫음
+        copyForShare(btn, full);
+      }
+    );
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-share]');
+    if (!btn) return;
+    e.preventDefault();
+    share(btn);
+  });
+
   /* ---------- 독립 페이지 ---------- */
   if (mode === 'page') {
     var only = document.querySelector('.panel');
