@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <title>기초연금 예상 수령액 간편 확인기 (위젯)</title>
 <link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
 </head>
 <body class="tool easy">
 <main class="tw" id="app">
@@ -64,10 +65,19 @@
     <p class="err" id="err" role="alert"></p>
   </form>
   <div id="res" aria-live="polite">
-    <p class="result-line" id="line"></p>
-    <dl class="stats">
-      <div class="stat hero"><dt id="o-label">매달 예상 수령액</dt><dd id="o-pay">0원</dd></div>
-      <div class="stat hero"><dt>현행(올해) 기준이라면</dt><dd id="o-cur">0원</dd></div>
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-label">매달 예상 수령액</dt><dd id="o-pay">0원</dd></div></dl>
+      <p class="result-line" id="line"></p>
+      <button type="button" class="btn copy" id="copy-pension">결과 요약 복사 (가족에게 공유)</button>
+      <p class="copy-msg" id="copy-pension-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+
+    <h3 class="sec-title">핵심 숫자 한눈에</h3>
+    <dl class="tiles">
+      <div class="tile"><dt>현행(올해) 기준</dt><dd id="o-cur">0원</dd></div>
+      <div class="tile"><dt>1년이면 (개정안)</dt><dd id="o-year">0원</dd></div>
+      <div class="tile"><dt>선정기준액</dt><dd id="o-limit">0원</dd></div>
     </dl>
 
     <div class="bar-card">
@@ -89,15 +99,17 @@
       </p>
     </div>
 
+    <h3 class="sec-title">확인 순서</h3>
+    <ol class="flow">
+      <li><span>소득인정액 확인</span><b id="f-check">-</b></li>
+      <li><span>예상 금액</span><b id="f-pay">-</b></li>
+      <li class="end"><span>신청</span><b>주민센터·복지로</b></li>
+    </ol>
+
     <div class="action-guide">
       <p class="action-guide-title">그래서 지금 뭐 하면 되나요?</p>
       <p id="action-pension">결과를 불러오는 중이에요…</p>
     </div>
-
-    <div class="result-actions">
-      <button type="button" class="btn" id="copy-pension">요약 복사 (가족에게 공유)</button>
-    </div>
-    <p class="copy-msg" id="copy-pension-msg" role="status"></p>
 
     <p class="hint" id="detail"></p>
   </div>

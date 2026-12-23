@@ -103,10 +103,34 @@
     mountFrame(panel);
   }
 
+  /* ---------- 최근 본 계산기 기록(이 브라우저에만) ---------- */
+  var RECENT_KEY = 'calc-hub:v1:recent';
+  var LAST_PREFIX = 'calc-hub:v1:last:';
+
+  function readJson(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function recentList() {
+    var v = readJson(RECENT_KEY);
+    return Array.isArray(v) ? v : [];
+  }
+  function remember(id) {
+    var list = recentList().filter(function (x) { return x && x.id !== id; });
+    list.unshift({ id: id, at: Date.now() });
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 3))); } catch (e) { /* 저장 생략 */ }
+  }
+
   /* ---------- 독립 페이지 ---------- */
   if (mode === 'page') {
     var only = document.querySelector('.panel');
-    if (only) activatePanel(only);
+    if (only) {
+      activatePanel(only);
+      remember(only.getAttribute('data-calc'));
+      // 바로가기 줄에서 지금 보는 계산기가 화면 밖이면 보이도록 옆으로 옮깁니다.
+      var cur = document.querySelector('.switcher [aria-current="page"]');
+      var list = cur && cur.closest('ul');
+      if (list) list.scrollLeft = Math.max(0, cur.getBoundingClientRect().left - list.getBoundingClientRect().left - 8);
+    }
     return;
   }
 
@@ -117,11 +141,73 @@
   var HOME_TITLE = document.title;
   var switcherLinks = Array.prototype.slice.call(document.querySelectorAll('.switcher [data-sw]'));
 
+  var recentBox = document.getElementById('recent');
+  var recentUl = document.getElementById('recent-list');
+
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  // 제목·아이콘은 이미 있는 카드에서 가져오고, 저장값은 textContent 로만 넣습니다.
+  function renderRecent() {
+    if (!recentBox || !recentUl) return;
+    recentUl.textContent = '';
+    recentList().forEach(function (item) {
+      if (!item || !Object.prototype.hasOwnProperty.call(panels, item.id)) return;
+      var card = document.querySelector('[data-card="' + item.id + '"]');
+      if (!card) return;
+      var a = el('a', '', 'recent-item');
+      a.setAttribute('href', item.id + '/');
+      a.setAttribute('data-route', '#' + item.id);
+      a.appendChild(card.querySelector('.card-ico .ico').cloneNode(true));
+      var body = el('span');
+      body.appendChild(el('strong', card.querySelector('.card-title').textContent));
+      var last = readJson(LAST_PREFIX + item.id);
+      if (last && typeof last.text === 'string') {
+        body.appendChild(el('b', last.text));
+        body.appendChild(el('small', String(last.input || '')));
+      } else {
+        body.appendChild(el('small', '다시 열어 이어서 계산하기'));
+      }
+      a.appendChild(body);
+      var li = el('li');
+      li.appendChild(a);
+      recentUl.appendChild(li);
+    });
+    recentBox.hidden = !recentUl.children.length;
+  }
+
+  var clearBtn = document.getElementById('recent-clear');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      try {
+        recentList().forEach(function (x) { localStorage.removeItem(LAST_PREFIX + x.id); });
+        localStorage.removeItem(RECENT_KEY);
+      } catch (e) { /* ignore */ }
+      renderRecent();
+    });
+  }
+
+  var filterButtons = Array.prototype.slice.call(document.querySelectorAll('[data-filter]'));
+  filterButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-filter');
+      filterButtons.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-group]'), function (g) {
+        g.hidden = f !== 'all' && g.getAttribute('data-group') !== f;
+      });
+    });
+  });
+
   function showHome() {
     Object.keys(panels).forEach(function (k) { panels[k].hidden = true; });
     calcView.hidden = true;
     homeView.hidden = false;
     document.title = HOME_TITLE;
+    renderRecent();
   }
 
   function showCalc(id, userNav) {
@@ -140,6 +226,7 @@
     }
     document.title = panel.getAttribute('data-title') + ' | 계산기 허브';
     activatePanel(panel);
+    remember(id);
     if (userNav) {
       window.scrollTo(0, 0);
       var h = panel.querySelector('.panel-title');

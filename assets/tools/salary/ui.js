@@ -1,5 +1,5 @@
 import { netSalary, validateSalary, severance, validateSeverance, retirementTaxEstimate, won, RATES_2027 } from '../lib/salary.js';
-import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools } from '../lib/friendly.js';
+import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,6 +20,8 @@ const EXAMPLES = {
   'sev-5y': { mode: 'sev', sPay: 300, sBonus: 0, sLeave: 0, sStart: '2020-01-01', sEnd: '2025-12-31' }
 };
 
+const cmpNet = createCompare('salary', $('#cmp-net'), won);
+const cmpSev = createCompare('salary-sev', $('#cmp-sev'), won);
 let lastNet = null;
 let lastSev = null;
 let restoredOnce = false;
@@ -97,13 +99,23 @@ function renderNet() {
   $('#o-net-y').textContent = won(r.annual.net);
   $('#net-line').textContent = `세금 떼기 전 ${won(r.monthlyGross)}에서 ${won(r.deductions)}을 떼고, 매달 ${won(r.net)}을 받아요.`;
 
-  const netPct = r.monthlyGross > 0 ? Math.min(100, Math.max(0, (r.net / r.monthlyGross) * 100)) : 0;
-  const dedPct = 100 - netPct;
-  $('#net-ratio-net').style.width = netPct.toFixed(1) + '%';
-  $('#net-ratio-ded').style.width = Math.max(0.8, dedPct).toFixed(1) + '%';
-  $('#net-ratio-net-pct').textContent = netPct.toFixed(1) + '%';
-  $('#net-ratio-ded-pct').textContent = dedPct.toFixed(1) + '%';
-  $('#net-ratio-bar').setAttribute('aria-label', `세전 월급 ${won(r.monthlyGross)} 중 실수령 ${netPct.toFixed(1)}%, 공제 ${dedPct.toFixed(1)}%`);
+  const share = (v) => (r.monthlyGross > 0 ? Math.min(100, Math.max(0, (v / r.monthlyGross) * 100)) : 0);
+  const parts = { net: share(r.net), ins: share(r.insurance), tax: share(r.incomeTax + r.localTax) };
+  for (const [k, v] of Object.entries(parts)) {
+    $(`#net-ratio-${k}`).style.width = v.toFixed(1) + '%';
+    $(`#net-ratio-${k}-pct`).textContent = v.toFixed(1) + '%';
+  }
+  $('#net-ratio-bar').setAttribute('aria-label', `세전 월급 ${won(r.monthlyGross)} 중 실수령 ${parts.net.toFixed(1)}%, 4대보험 ${parts.ins.toFixed(1)}%, 세금 ${parts.tax.toFixed(1)}%`);
+  $('#o-ded').textContent = won(r.deductions);
+  $('#o-rate').textContent = parts.net.toFixed(1) + '%';
+  $('#bar-net').style.width = parts.net.toFixed(1) + '%';
+  $('#bar-gross-val').textContent = won(r.monthlyGross);
+  $('#bar-net-val').textContent = won(r.net);
+  $('#f-gross').textContent = won(r.monthlyGross);
+  $('#f-ins').textContent = '−' + won(r.insurance);
+  $('#f-tax').textContent = '−' + won(r.incomeTax + r.localTax);
+  $('#f-net').textContent = won(r.net);
+  cmpNet.update({ value: r.net, text: `월 ${won(r.net)}`, input: `${unit === 'annual' ? '연봉' : '월급'} ${n0(p.amount / 10000)}만원 · 가족 ${p.family}명` });
 
   $('#action-net').textContent = !p.mealTaxFree
     ? '회사가 식대를 비과세로 처리하는지 확인해 보세요. 체크하면 월 20만원까지 세금을 덜 떼요. 남는 돈은 연금저축·IRP에 넣어 연말정산 환급을 늘릴 수 있어요.'
@@ -151,6 +163,8 @@ function renderSev() {
   $('#v-pay').textContent = won(r.pay);
   $('#v-days').textContent = `${n0(r.days)}일`;
   $('#v-avg').textContent = won(r.dailyAvg);
+  $('#v-net').textContent = won(t.net);
+  cmpSev.update({ value: r.pay, text: won(r.pay), input: `월 급여 ${n0(p.monthlyPay / 10000)}만원 · 재직 ${n0(r.days)}일` });
   $('#sev-line').textContent = `재직 ${n0(r.days)}일 기준 예상 퇴직금은 ${won(r.pay)}이에요.`;
   $('#v-elig').textContent = r.eligible
     ? `계속근로기간 1년 이상이라 법정 퇴직금 대상이에요. (퇴사 직전 3개월 ${r.periodDays}일 · 임금 총액 ${won(r.wage3)}) 주 15시간 미만 근로자는 대상에서 제외됩니다.`
@@ -204,6 +218,7 @@ function applyExample(id) {
   const ex = EXAMPLES[id];
   if (!ex) return;
   applyState(ex);
+  (ex.mode === 'sev' ? cmpSev : cmpNet).touch();
   mode();
   renderAll();
   save();
@@ -212,6 +227,7 @@ function applyExample(id) {
 function resetNet() {
   applyState({ unit: 'annual', amount: 4000, family: 1, children: 0, meal: true });
   clearSaved(KEY);
+  cmpNet.clear();
   $('#restored-net').hidden = true;
   save();
   renderAll();
@@ -220,6 +236,7 @@ function resetNet() {
 function resetSev() {
   applyState({ sPay: 300, sBonus: 0, sLeave: 0, sStart: '2020-01-01', sEnd: '2025-12-31' });
   clearSaved(KEY);
+  cmpSev.clear();
   $('#restored-sev').hidden = true;
   save();
   renderAll();
@@ -248,8 +265,8 @@ function summarySev() {
 
 /* 이벤트 연결 */
 document.querySelectorAll('input[name=mode]').forEach((e) => e.addEventListener('change', () => { mode(); save(); syncExampleChips(); }));
-$('#form-net').addEventListener('input', () => { renderNet(); syncExampleChips(); save(); });
-$('#form-sev').addEventListener('input', () => { renderSev(); syncExampleChips(); save(); });
+$('#form-net').addEventListener('input', () => { cmpNet.touch(); renderNet(); syncExampleChips(); save(); });
+$('#form-sev').addEventListener('input', () => { cmpSev.touch(); renderSev(); syncExampleChips(); save(); });
 for (const f of ['#form-net', '#form-sev']) $(f).addEventListener('submit', (e) => e.preventDefault());
 
 document.querySelectorAll('.example-chip').forEach((b) => b.addEventListener('click', () => applyExample(b.dataset.example)));
