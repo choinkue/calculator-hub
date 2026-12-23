@@ -565,5 +565,14 @@ test('신규 위젯은 확정 전 사항을 화면에 밝힘', () => {
   assert.match(read('assets/tools/jeonse-loan/widget.html'), /70%는 대출 한도가 아니에요/);
 });
 
+test('투자탐험가 실측 DB 링크 3개는 홈 푸터에만, nofollow 없이 노출', () => {
+  assert.equal(site.research.links.length, 3);
+  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  for (const l of site.research.links) {
+    assert.ok(home.includes(`<a href="${l.url}" target="_blank" rel="noopener">${l.title}</a>`), l.url);
+    for (const c of calcs) assert.ok(!readFileSync(join(DIST, c.id, 'index.html'), 'utf8').includes(l.url), `${c.id}: ${l.url}`);
+  }
+});
+
 console.log(`\n정적 검증: ${passed} 통과, ${failures.length} 실패`);
 if (failures.length) { console.log('실패: ' + failures.join(' | ')); process.exit(1); }

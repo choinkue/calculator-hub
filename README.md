@@ -157,3 +157,11 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 ## 면책
 
 모든 계산기는 일반 정보 제공용 참고 도구이며 투자·세무 자문이 아닙니다. 세율·공제 한도·수수료는 2026년 12월 확인 기준 가정값이며 법령 개정과 개인 상황에 따라 달라질 수 있습니다.
+
+## 📌 투자탐험가 실측 DB·해설
+
+- [업비트 입출금 중단 162건 — 재개까지 중앙값 22시간이었습니다](https://invest-join.tistory.com/entry/upbit-deposit-halt-162-cases-12hour-block)
+- [코인 유의종목 30일 버티기, 지금은 통하지 않습니다](https://invest-join.tistory.com/entry/delisting-review-window-by-exchange)
+- [코인 거래 세금 2029년 — 2027년, 2029년, 2030년에 각각 벌어지는 일](https://invest-join.tistory.com/entry/coin-tax-2029-2027-reporting-timeline)
+- [연금저축 900만원, 148만원 되는 배분](https://invest-join.tistory.com/entry/pension-savings-irp-900-dec31)
+- [KRX 금현물 계좌, 부가세 0원 조건](https://invest-join.tistory.com/entry/krx-gold-spot-1g-account)
