@@ -216,6 +216,17 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
 .btn-primary { background: var(--navy); color: #fff; }
 .btn-primary:hover { background: var(--navy-2); color: #fff; }
 
+/* ---------- 가족·지인에게 보내기 (공유) ---------- */
+.share-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-l); }
+.share-lead { flex: 1 1 16rem; min-width: 0; margin: 0; font-size: .98rem; line-height: 1.55; color: var(--muted); }
+.share-lead strong { color: var(--navy); margin-right: 4px; }
+.share-btn { flex: none; }
+.btn-outline { background: var(--paper); color: var(--navy); border-color: var(--navy); }
+.btn-outline:hover { background: var(--navy); color: #fff; }
+.share-msg { flex-basis: 100%; margin: 0; min-height: 1.2em; font-size: .92rem; font-weight: 800; color: var(--accent); }
+.share-msg:empty { display: none; }
+.home-share { margin: 16px 0 0; }
+
 /* CTA(투자탐험가 내부 링크) */
 .cta { border-top: 4px solid var(--accent); }
 .cta h3 { font-size: 1.2rem; border: 0; padding: 0; }
@@ -258,6 +269,14 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
 .foot-note strong { color: #fff; margin-right: 6px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* 하단 상호 이동 카드(2027 퇴직 후 건강보험·국민연금 통합 계산기) — 8px 모서리, 알약형 아님 */
+.foot-cross { margin-top: 16px; }
+.foot-cross-card { display: block; padding: 14px 16px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .28); border-left: 6px solid var(--accent-bright); border-radius: var(--r-l); text-decoration: none; color: #fff; }
+.foot-cross-card:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.foot-cross-kicker { display: block; font-size: .82rem; font-weight: 800; color: var(--accent-bright); }
+.foot-cross-card strong { display: block; font-size: 1.05rem; line-height: 1.4; margin: 2px 0; color: #fff; }
+.foot-cross-desc { display: block; font-size: .88rem; line-height: 1.5; color: var(--on-navy-2); }
 
 /* 광고·제휴 슬롯 (data/monetization.json 을 켠 빌드에서만 HTML 에 생깁니다) */
 .ad-slot { margin-top: 18px; min-width: 0; overflow: hidden; text-align: center; }
@@ -308,7 +327,7 @@ html[data-read="xl"] {
 }
 html[data-read="xl"] body { font-size: 23px; line-height: 1.8; }
 html[data-read="xl"] :focus-visible { outline-width: 4px; }
-html[data-read="xl"] :is(.card, .block, .steps, .recent, .switcher, .frame-wrap, .rel-card, .recent-item, .about-more, .trust li, .card-preview, .filter button) { border-color: #000; }
+html[data-read="xl"] :is(.card, .block, .steps, .recent, .switcher, .frame-wrap, .rel-card, .recent-item, .about-more, .trust li, .card-preview, .filter button, .share-box) { border-color: #000; }
 html[data-read="xl"] :is(.card, .rel-card, .filter button, .recent-item) { border-width: 2px; }
 html[data-read="xl"] :is(.card-money .card-ico, .tag) { border: 2px solid currentColor; }
 html[data-read="large"] :is(.btn, .switcher a, .links a, .open-new, .top-links a, .brand, .acc summary),

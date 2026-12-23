@@ -93,6 +93,8 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 - **블로그 글 링크 교체**: `data/calculators.json`의 `cta.url`, `cta.more`만 바꾸면 됩니다. 정적 테스트가 모든 CTA가 `invest-join.tistory.com`(투자탐험가)인지 검사합니다.
 - **검색 제목·설명**: 계산기별 `seoTitle`(45자 이하)·`seoDescription`(110자 이하), 허브는 `data/site.json`의 같은 이름 필드입니다. 페이지끼리 겹치면 테스트가 실패합니다.
 - **함께 쓰면 좋은 계산기**: 각 계산기의 `related`에 id 4개를 적습니다(편집 기준 추천이며 이용 통계 기반이 아닙니다).
+- **가족·지인에게 보내기(공유)**: 허브 홈과 모든 계산기 패널의 `.share-box` 버튼이 `navigator.share`(Web Share API)로 제목·핵심 설명·현재 주소를 공유하고, 지원하지 않는 브라우저(PC 등)에서는 클립보드로 복사한 뒤 "복사했습니다" 피드백을 보여 줍니다(`assets/js/app.js`). 카카오 SDK·외부 스크립트·앱 키는 쓰지 않습니다.
+- **상호 이동 카드**: 푸터의 `.foot-cross-card`가 `data/site.json`의 `partner`(2027 퇴직 후 건강보험·국민연금 통합 계산기, `https://choinkue.github.io/retire-sim-2027/`)로 새 탭 이동합니다(`target="_blank" rel="noopener noreferrer"`).
 - **검색 콘솔 소유확인**: Google Search Console·네이버 서치어드바이저가 주는 메타 태그의 `content` 값을 `data/site.json`의 `verification.google`·`verification.naver`에 넣습니다. 비어 있으면 태그가 출력되지 않습니다.
 - **계산기 추가**: `data/calculators.json`에 항목을 추가하고 `data/site.json`의 `categories` 중 하나(`tax`·`money`)에 맞추면 홈·스위처·sitemap·llms·JSON-LD가 자동으로 따라옵니다.
 
