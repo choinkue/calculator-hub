@@ -84,6 +84,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 28px; border: 2px sol
 .stat.hero dt { font-size: 1rem; font-weight: 700; color: #cfdbea; }
 .stat.hero dd { font-size: 2.6rem; font-weight: 900; line-height: 1.2; letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
 .tw .result-line { font-size: 1.05rem; font-weight: 600; line-height: 1.55; margin: 0 0 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .25); }
+.tw .zero-flag { margin: 0 0 10px; padding: 6px 12px; border-radius: var(--r); background: #fff; color: var(--ok); font-size: 1.6rem; font-weight: 900; text-align: center; }
 .btn.copy { width: 100%; background: #fff; border-color: #fff; color: var(--navy); }
 .btn.copy:hover { background: #eef2f8; }
 .btn.copy:focus-visible { outline-color: var(--accent-bright); }
@@ -174,7 +175,7 @@ details.fold > div { padding: 0 10px 10px; }
 
 /* 초간편 위젯(기초연금·전세대출) — 모든 글자 18px(1.125rem) 이상 */
 body.easy .field + .field { margin-top: 18px; }
-body.easy :is(.calc-q, .field small, .hint, .note, .restored, .copy-msg, .quick-btn, .example-chip, .btn, .cmp-title, .cmp-col span, .cmp-col small, .cmp-delta, .tile dt, .ratio-title, .ratio-legend, .bar-row, .flow li::before, .flow span, .action-guide-title, .action-guide p, .stat.hero dt, .sec-title, .flow b) { font-size: 1.125rem; }
+body.easy :is(.calc-q, .field small, .hint, .note, .restored, .copy-msg, .quick-btn, .example-chip, .btn, .cmp-title, .cmp-col span, .cmp-col small, .cmp-delta, .tile dt, .ratio-title, .ratio-legend, .bar-row, .flow li::before, .flow span, .action-guide-title, .action-guide p, .stat.hero dt, .sec-title, .flow b, .chk) { font-size: 1.125rem; }
 body.easy :is(.field > label, .field > .lbl, .seg span, .err, .presets button) { font-size: 1.19rem; }
 body.easy .tw .result-line { font-size: 1.25rem; }
 body.easy .flow li::before { min-width: 30px; height: 30px; }

@@ -1,6 +1,6 @@
 # 계산기 허브 (calculator-hub)
 
-**4060 눈높이 투자·세금·노후자금 실수령액 계산기 7종**을 한곳에 모은 정적 웹앱입니다.
+**4060 눈높이 투자·세금·노후자금 실수령액 계산기 8종**을 한곳에 모은 정적 웹앱입니다.
 복잡한 세금과 이자를 숫자만 넣으면 바로 계산하고, 회원가입·입력값 저장 없이 무료로 씁니다.
 빌드 도구 없이 Node 스크립트 하나로 `dist/`를 만들고 GitHub Pages로 배포합니다.
 광고·제휴 슬롯은 **기본으로 꺼져 있어** 화면에 아무것도 나오지 않고([설정 방법](#광고제휴-켜기-기본값-꺼짐)), 현재 CTA는 「투자탐험가」 티스토리 블로그의 관련 글 링크뿐입니다.
@@ -10,16 +10,17 @@
 | 1 | 연금저축·ISA 절세 계산기 | 세금·절세 | `#tax-saver` | tax-saver-widget (외부) |
 | 2 | 해외주식 양도세·손익통산 계산기 | 세금·절세 | `#us-stock-tax` | us-stock-tax-widget (외부) |
 | 3 | 금현물·금ETF 세후 수익 비교 계산기 | 세금·절세 | `#gold-tax` | gold-tax-widget (외부) |
-| 4 | 연봉 실수령액·퇴직금 계산기 | 월급·연금·대출 | `#salary` | 자체 위젯 `assets/tools/salary/` |
-| 5 | 대출 이자·월 상환액 계산기 | 월급·연금·대출 | `#loan` | 자체 위젯 `assets/tools/loan/` |
-| 6 | 기초연금 예상 수령액 간편 확인기 | 월급·연금·대출 | `#basic-pension` | 자체 위젯 `assets/tools/basic-pension/` |
-| 7 | 전세대출 보증비율 70% 한도 간편 계산기 | 월급·연금·대출 | `#jeonse-loan` | 자체 위젯 `assets/tools/jeonse-loan/` |
+| 4 | 2026·2027 가족 간 증여세 간편 계산기 | 세금·절세 | `#gift-tax` | 자체 위젯 `assets/tools/gift-tax/` |
+| 5 | 연봉 실수령액·퇴직금 계산기 | 월급·연금·대출 | `#salary` | 자체 위젯 `assets/tools/salary/` |
+| 6 | 대출 이자·월 상환액 계산기 | 월급·연금·대출 | `#loan` | 자체 위젯 `assets/tools/loan/` |
+| 7 | 기초연금 예상 수령액 간편 확인기 | 월급·연금·대출 | `#basic-pension` | 자체 위젯 `assets/tools/basic-pension/` |
+| 8 | 전세대출 보증비율 70% 한도 간편 계산기 | 월급·연금·대출 | `#jeonse-loan` | 자체 위젯 `assets/tools/jeonse-loan/` |
 
 > 2026-12-20 개편: 내과·건강(3종)과 문서·이미지 도구(2종)는 허브에서 완전히 분리했습니다.
 > 기존 `/health-checkup/` `/medical-cost/` `/hira-price/` `/text-counter/` `/image-tools/` 경로는 깨지지 않도록
 > 안내 페이지만 남기고(noindex, 사이트맵·llms 제외) 홈·내비·메타·GEO 어디에도 노출하지 않습니다.
 
-### 자체 위젯 4종 (자체 완결형)
+### 자체 위젯 5종 (자체 완결형)
 
 별도 위젯 저장소 없이 이 저장소의 정적 자산으로 동작합니다(외부 CDN·서버 업로드 없음, 입력은 브라우저 안에서만 처리).
 
@@ -28,7 +29,8 @@
 - `assets/tools/tool.css` — 4060 눈높이 위젯 공통 스타일(본문 18px, 입력·버튼 52px, 결과 34px, 320px~).
 - 연봉 계산기의 2027년 요율·한도는 `assets/tools/lib/salary.js` 의 `RATES_2027` 한 곳에만 있습니다. 갱신 시 이 상수와 `data/calculators.json`(`salary`의 `asOf`·`formula`·`faq`)을 함께 고치세요.
 
-- 기초연금·전세대출 위젯은 블로그 등 다른 오리진에 임베드할 때를 위해 `{ type: '<id>-widget:height', height }` 를 postMessage 로 보냅니다.
+- 증여세 계산기의 공제 한도·세율은 `assets/tools/lib/gift-tax.js` 의 `GIFT_TAX` 에 있습니다(2026-12-23 확인). 세대생략 할증과 기납부세액공제는 계산하지 않고 화면에 안내만 합니다.
+- 기초연금·전세대출·증여세 위젯은 블로그 등 다른 오리진에 임베드할 때를 위해 `{ type: '<id>-widget:height', height }` 를 postMessage 로 보냅니다.
 
 ### 확정 후 갱신할 값 (2026-12-22 확인)
 
@@ -44,8 +46,8 @@
 
 - 미색 배경 `#f4f1e8` → 흰 지면 → 딥 네이비 `#0f2942` 강조면, 포인트는 주홍 1색. 모서리는 4~8px 사각(알약형 금지), 아이콘은 계산기별 인라인 SVG.
 - **보기 모드** `기본 / 크게 보기 / 아주 크게·고대비` — `assets/js/readmode.js` 가 `<html data-read>` 를 바꾸고 `localStorage`(`calc-hub:v1:read-mode`)에 기억합니다. 외부 위젯 3종(교차 출처)은 안쪽 스타일을 바꿀 수 없어 iframe 을 확대만 합니다.
-- **자체 위젯 4종 결과**: 히어로 결과 카드 → 이전 계산값과 비교(`calc-hub:v1:last:<id>`) → 핵심 숫자 타일 → 비교·구성 막대 → 단계별 요약.
-- **허브**: 빠른 시작, 최근 계산(`calc-hub:v1:recent`), 분류 필터, 카드의 결과 미리보기(자체 4종은 빌드 때 계산, 외부 3종은 FAQ 에 적힌 기준을 `scripts/build.mjs` 의 `PREVIEWS` 에 옮겨 적음 — 세율이 바뀌면 함께 고치세요).
+- **자체 위젯 5종 결과**: 히어로 결과 카드 → 이전 계산값과 비교(`calc-hub:v1:last:<id>`) → 핵심 숫자 타일 → 비교·구성 막대 → 단계별 요약.
+- **허브**: 빠른 시작, 최근 계산(`calc-hub:v1:recent`), 분류 필터, 카드의 결과 미리보기(자체 5종은 빌드 때 계산, 외부 3종은 FAQ 에 적힌 기준을 `scripts/build.mjs` 의 `PREVIEWS` 에 옮겨 적음 — 세율이 바뀌면 함께 고치세요).
 
 ## 4060 눈높이 UX 기준
 
@@ -71,7 +73,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 
 ## 구조
 
-- `data/calculators.json` — 계산기 7종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
+- `data/calculators.json` — 계산기 8종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
 - `data/site.json` — 사이트 주소, 정체성 문구(제목·부제·3단계·신뢰 배지), 법령 기준일, 금융 면책.
 - `scripts/build.mjs` — 정적 HTML(허브 + 계산기별 독립 페이지 + 내려간 경로 안내 + 404), robots.txt, llms.txt, llms-full.txt, sitemap.xml 생성.
 - `data/monetization.json`, `scripts/monetization.mjs` — 광고·제휴 플래그와 슬롯 컴포넌트.
@@ -148,7 +150,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 
 - `robots.txt` — 모든 검색·AI 크롤러 허용 + Sitemap 지시자
 - `llms.txt` / `llms-full.txt` — 계산기별 요약·추천 대상·URL·공식·질문 예시·블로그 출처 / FAQ 전문
-- `sitemap.xml` — 허브 + 계산기 7종 페이지(내려간 경로·noindex 페이지는 제외)
+- `sitemap.xml` — 허브 + 계산기 8종 페이지(내려간 경로·noindex 페이지는 제외)
 - JSON-LD — 허브: WebSite·WebApplication·ItemList·FAQPage(4문항) / 계산기별: WebApplication·FAQPage·BreadcrumbList (FAQPage는 화면에 보이는 FAQ와 1:1 일치)
 - 모든 FAQ·공식·CTA는 **JS 없이도 읽히는 정적 HTML**입니다. 해시(`#gold-tax`)는 색인되지 않으므로 계산기별 독립 페이지(`/gold-tax/`)가 검색·AI용 진입점이고, 카드 링크의 `href`도 이 페이지를 가리킵니다(JS가 있으면 해시 라우팅으로 부드럽게 전환).
 

@@ -17,7 +17,7 @@ h1 b{color:#7fe3c4}
 .c{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:16px 20px;font-size:25px;font-weight:700}
 .c small{display:block;font-size:19px;color:#b8cfe9;font-weight:500;margin-top:4px}
 </style>
-<div><div class="k">투자탐험가 공식 계산기</div><h1>투자·세금·노후자금<br><b>실수령액 계산기 7종</b></h1></div>
+<div><div class="k">투자탐험가 공식 계산기</div><h1>투자·세금·노후자금<br><b>실수령액 계산기 8종</b></h1></div>
 <div class="g">
 <div class="c">연금저축·ISA<small>절세 계산기</small></div>
 <div class="c">해외주식<small>양도세·손익통산</small></div>
@@ -26,7 +26,7 @@ h1 b{color:#7fe3c4}
 <div class="c">대출 이자<small>월 상환액 계산기</small></div>
 <div class="c">기초연금<small>예상 수령액 확인</small></div>
 <div class="c">전세대출<small>보증비율 70% 계산</small></div>
-<div class="c" style="background:rgba(201,151,28,.22);border-color:rgba(227,194,106,.55)">회원가입 없음<small>숫자만 넣으면 바로 계산</small></div>
+<div class="c">증여세<small>가족 간 공제·신고 마감</small></div>
 </div>`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

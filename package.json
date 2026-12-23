@@ -2,7 +2,7 @@
   "name": "calculator-hub",
   "version": "1.0.0",
   "private": true,
-  "description": "4060 맞춤 투자·세금 계산기 7종 통합 허브 (연금저축·ISA 절세, 해외주식 양도세, 금현물·금ETF, 연봉 실수령액·퇴직금, 대출 이자, 기초연금, 전세대출 보증) — GitHub Pages, 정적 사이트, GEO/SEO",
+  "description": "4060 맞춤 투자·세금 계산기 8종 통합 허브 (연금저축·ISA 절세, 해외주식 양도세, 금현물·금ETF, 연봉 실수령액·퇴직금, 대출 이자, 기초연금, 전세대출 보증, 가족 간 증여세) — GitHub Pages, 정적 사이트, GEO/SEO",
   "type": "module",
   "engines": {
     "node": ">=20"
