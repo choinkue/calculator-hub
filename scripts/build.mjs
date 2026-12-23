@@ -266,6 +266,15 @@ function renderHeader(mode) {
 </header>`;
 }
 
+// 투자탐험가 실측 DB — 홈 푸터에만 싣는 본문 링크(dofollow). 앵커는 각 글의 <title> 그대로.
+function renderResearch() {
+  return `
+    <p class="foot-note"><strong>${esc(site.research.label)}</strong></p>
+    <p class="foot-links">
+${site.research.links.map((l) => `      ${extLink(l.url, l.title)}`).join('\n')}
+    </p>`;
+}
+
 function renderFooter(mode) {
   const up = mode === 'hub' ? '' : '../';
   return `<footer class="foot">
@@ -277,7 +286,7 @@ function renderFooter(mode) {
       <a href="${up}llms.txt">llms.txt</a>
       <span aria-hidden="true">·</span>
       <a href="${up}sitemap.xml">sitemap.xml</a>
-    </p>
+    </p>${mode === 'hub' ? renderResearch() : ''}
     <aside class="foot-cross" aria-label="함께 쓰면 좋은 계산기">
       <a class="foot-cross-card" href="${esc(site.partner.url)}" target="_blank" rel="noopener noreferrer">
         <span class="foot-cross-kicker">${esc(site.partner.kicker)}</span>
