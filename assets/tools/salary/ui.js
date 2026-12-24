@@ -1,12 +1,15 @@
 import { netSalary, validateSalary, severance, validateSeverance, retirementTaxEstimate, won, RATES_2027 } from '../lib/salary.js';
 import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
+import { completeReporter } from '../lib/complete.js';
 
 const $ = (s) => document.querySelector(s);
 const radio = (n) => document.querySelector(`input[name=${n}]:checked`).value;
 const num = (id) => Number($(id).value);
 const n0 = (n) => Math.round(n).toLocaleString('ko-KR');
 const KEY = 'salary';
+const completeNet = completeReporter('salary');
+const completeSev = completeReporter('salary');
 
 const DEFAULTS = {
   mode: 'net', unit: 'annual', amount: 4000, family: 1, children: 0, meal: true,
@@ -92,7 +95,8 @@ function renderNet() {
   const err = validateSalary(p);
   $('#err-net').textContent = err;
   $('#res-net').hidden = !!err;
-  if (err) { lastNet = null; return; }
+  if (err) { lastNet = null; completeNet(null); return; }
+  completeNet(p);
   const r = netSalary(p);
   lastNet = { p, r };
   $('#o-net').textContent = won(r.net);
@@ -156,7 +160,8 @@ function renderSev() {
   const err = validateSeverance(p);
   $('#err-sev').textContent = err;
   $('#res-sev').hidden = !!err;
-  if (err) { lastSev = null; return; }
+  if (err) { lastSev = null; completeSev(null); return; }
+  completeSev(p);
   const r = severance(p);
   const t = retirementTaxEstimate(r.pay, r.serviceYears);
   lastSev = { p, r, t };
@@ -225,6 +230,7 @@ function applyExample(id) {
 }
 
 function resetNet() {
+  completeNet.rebase();
   applyState({ unit: 'annual', amount: 4000, family: 1, children: 0, meal: true });
   clearSaved(KEY);
   cmpNet.clear();
@@ -234,6 +240,7 @@ function resetNet() {
 }
 
 function resetSev() {
+  completeSev.rebase();
   applyState({ sPay: 300, sBonus: 0, sLeave: 0, sStart: '2020-01-01', sEnd: '2025-12-31' });
   clearSaved(KEY);
   cmpSev.clear();

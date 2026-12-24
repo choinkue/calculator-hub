@@ -80,6 +80,7 @@
         }
       ]
     },
+    "next": [{"id": "us-stock-tax", "label": "해외주식 양도세"}, {"id": "gold-tax", "label": "금 투자 세금"}],
     "related": [
       "salary",
       "us-stock-tax",
@@ -168,6 +169,7 @@
         }
       ]
     },
+    "next": [{"id": "gold-tax", "label": "금 투자 세금"}, {"id": "tax-saver", "label": "연금저축 절세"}],
     "related": [
       "tax-saver",
       "gold-tax",
@@ -254,6 +256,7 @@
         }
       ]
     },
+    "next": [{"id": "us-stock-tax", "label": "해외주식 양도세"}, {"id": "tax-saver", "label": "연금저축 절세"}],
     "related": [
       "tax-saver",
       "us-stock-tax",
@@ -349,6 +352,7 @@
         }
       ]
     },
+    "next": [{"id": "tax-saver", "label": "연금저축 절세"}, {"id": "jeonse-loan", "label": "전세대출 한도"}],
     "related": [
       "tax-saver",
       "salary",
@@ -445,6 +449,7 @@
         }
       ]
     },
+    "next": [{"id": "loan", "label": "대출 상환액"}, {"id": "gift-tax", "label": "가족 증여세"}],
     "related": [
       "loan",
       "tax-saver",
@@ -532,6 +537,7 @@
         }
       ]
     },
+    "next": [{"id": "jeonse-loan", "label": "전세대출 한도"}, {"id": "salary", "label": "월급 실수령액"}],
     "related": [
       "salary",
       "jeonse-loan",
@@ -618,6 +624,7 @@
         }
       ]
     },
+    "next": [{"id": "salary", "label": "월급·퇴직금"}, {"id": "jeonse-loan", "label": "전세대출 한도"}],
     "related": [
       "salary",
       "tax-saver",
@@ -702,6 +709,7 @@
         }
       ]
     },
+    "next": [{"id": "loan", "label": "대출 상환액"}, {"id": "gift-tax", "label": "가족 증여세"}],
     "related": [
       "loan",
       "salary",

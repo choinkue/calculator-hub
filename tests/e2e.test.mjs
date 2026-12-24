@@ -958,6 +958,220 @@ const PARTNER = 'https://choinkue.github.io/retire-sim-2027/';
 }
 
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+console.log('\n[분석 · 이벤트 · 유입 귀속]');
+{
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const TMP = mkdtempSync(join(tmpdir(), 'calc-e2e-analytics-'));
+  const OFF = { enabled: false, provider: '', cloudflareToken: '', ga4MeasurementId: '' };
+  const servers = [];
+  async function serveWith(config, name) {
+    const out = join(TMP, name);
+    const cfg = join(TMP, `${name}.json`);
+    writeFileSync(cfg, JSON.stringify({ ...OFF, ...config }));
+    execFileSync(process.execPath, [join(ROOT, 'scripts/build.mjs'), '--no-monetization'], { env: { ...process.env, OUT_DIR: out, ANALYTICS_CONFIG: cfg }, stdio: 'pipe' });
+    const s = await startServer(out);
+    servers.push(s.server);
+    return `http://127.0.0.1:${s.port}`;
+  }
+  // 이벤트 구독: analytics.js 가 전역을 만드는 순간 리스너를 겁니다.
+  const spy = () => {
+    if (window !== window.top) return;
+    window.__events = [];
+    let api;
+    Object.defineProperty(window, 'CALC_HUB_ANALYTICS', { configurable: true, get: () => api, set: (v) => { api = v; v.instance.on((p) => window.__events.push(p)); } });
+  };
+  async function setup(opts) {
+    const ctx = await newCtx(opts);
+    await ctx.context.addInitScript(spy);
+    const requests = [];
+    ctx.context.on('request', (r) => requests.push(r.url()));
+    return { ...ctx, requests, page: await ctx.newPage() };
+  }
+  const names = (page) => page.evaluate(() => window.__events.map((e) => [e.name, e.params.calculator || '', e.params.method || '']));
+  const widgetFrame = async (page, id) => {
+    const fr = await (await page.locator(`#panel-${id} iframe.frame`).elementHandle()).contentFrame();
+    await fr.waitForSelector('.tw');
+    return fr;
+  };
+  const externalOnly = (requests, base) => requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:'));
+
+  await test('기본 OFF: 허브·8개 페이지에서 외부 요청 0(외부 위젯 3종 iframe 제외), 저장 0, 콘솔 오류 0', async () => {
+    const { context, page, requests, errors } = await setup();
+    await page.goto(`${BASE}/?utm_source=youtube`);
+    for (const id of ['', ...IDS]) {
+      await page.goto(`${BASE}/${id ? id + '/' : ''}`);
+      await page.waitForLoadState('networkidle');
+    }
+    const widgets = calcs.filter((c) => !c.widget.local).map((c) => c.widget.url);
+    assert.deepEqual(externalOnly(requests, BASE).filter((u) => !widgets.includes(u)), []);
+    assert.equal(await page.evaluate(() => localStorage.getItem('calc-hub:v1:attribution')), null);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await test('계산 완료: 처음 열 때는 0건, 입력을 바꾸면 1건(허브·개별 페이지, 위젯 5종), 금액은 싣지 않음', async () => {
+    const { context, page, errors } = await setup();
+    const inputs = { salary: '#amount', loan: '#principal', 'basic-pension': '#income', 'jeonse-loan': '#deposit', 'gift-tax': '#amount' };
+    for (const [id, sel] of Object.entries(inputs)) {
+      await page.goto(`${BASE}/${id}/`);
+      const fr = await widgetFrame(page, id);
+      await page.waitForTimeout(1500);
+      assert.deepEqual(await names(page), [], `${id} 처음`);
+      await fr.locator(sel).fill('123');
+      await page.waitForFunction(() => window.__events.length === 1);
+      await fr.locator(sel).fill('123');
+      await page.waitForTimeout(1500);
+      assert.deepEqual(await names(page), [['calculator_complete', id, '']], id);
+      assert.deepEqual(await page.evaluate(() => Object.keys(window.__events[0].params)), ['calculator']);
+    }
+    await page.goto(`${BASE}/#loan`);
+    const fr = await widgetFrame(page, 'loan');
+    await fr.locator('#rate').fill('5.5');
+    await page.waitForFunction(() => window.__events.some((e) => e.name === 'calculator_complete'));
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await test('외부 위젯 3종은 열 때 calculator_view, 예시 칩·파트너·최근 열기 이벤트', async () => {
+    const { context, page } = await setup({ width: 1440, height: 900 });
+    await context.route('https://choinkue.github.io/retire-sim-2027/**', (r) => r.fulfill({ status: 200, headers: CORS, body: 'stub' }));
+    for (const c of calcs.filter((x) => !x.widget.local)) {
+      await page.goto(`${BASE}/${c.id}/`);
+      assert.deepEqual(await names(page), [['calculator_view', c.id, '']]);
+    }
+    await page.goto(`${BASE}/`);
+    await page.click('.qs-chip[data-example=loan-1eok]');
+    await page.click('.sw-home');
+    await page.click('[data-recent=loan]');
+    await page.click('.switcher [data-sw=gold-tax]');
+    await page.locator('.foot-cross-card').click();
+    assert.deepEqual(await names(page), [['example_chip_click', 'loan', ''], ['recent_open', 'loan', ''], ['calculator_view', 'gold-tax', ''], ['partner_click', '', '']]);
+    await context.close();
+  });
+
+  await test('공유: Web Share 성공은 native, 복사는 copy, 취소(AbortError)는 0건', async () => {
+    const run = async (share, expected) => {
+      const { context, page } = await setup();
+      await context.addInitScript((mode) => {
+        const share = mode === 'none' ? undefined : () => (mode === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('x', 'AbortError')));
+        Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+      }, share);
+      await page.goto(`${BASE}/loan/`);
+      await page.click('#panel-loan [data-share]');
+      await page.waitForTimeout(200);
+      assert.deepEqual(await names(page), expected, share);
+      await context.close();
+    };
+    await run('ok', [['share', 'loan', 'native']]);
+    await run('none', [['share', 'loan', 'copy']]);
+    await run('abort', []);
+  });
+
+  await test('UTM 귀속: 저장되고 내부 이동·직접 재방문 뒤에도 유지', async () => {
+    const base = await serveWith({ enabled: true }, 'local');
+    const { context, page, requests } = await setup();
+    await page.goto(`${base}/?utm_source=youtube&utm_medium=shorts&utm_campaign=short_40`);
+    await page.click('[data-card=salary]');
+    await page.goto(`${base}/loan/`);
+    const a = await page.evaluate(() => window.CALC_HUB_ANALYTICS.instance.attribution());
+    for (const t of [a.first_touch, a.last_touch]) assert.deepEqual([t.source, t.medium, t.campaign], ['youtube', 'shorts', 'short_40']);
+    assert.equal(a.visit_count, 1);
+    const widgets = calcs.filter((c) => !c.widget.local).map((c) => c.widget.url);
+    assert.deepEqual(externalOnly(requests, base).filter((u) => !widgets.includes(u)), [], 'enabled 만으로는 전송 없음');
+    await context.close();
+  });
+
+  await test('GA4·Cloudflare 를 켜면 CSP 위반 없이 스크립트 요청, 이벤트에 귀속·계산기 id 만', async () => {
+    const base = await serveWith({ ga4MeasurementId: 'G-TEST1234', cloudflareToken: '0123456789abcdef0123456789abcdef' }, 'on');
+    const { context, page, requests, errors } = await setup();
+    await context.route(/googletagmanager\.com|cloudflareinsights\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await page.goto(`${base}/loan/?utm_source=youtube`);
+    await page.waitForLoadState('networkidle');
+    assert.ok(requests.some((u) => u.startsWith('https://www.googletagmanager.com/gtag/js?id=G-TEST1234')));
+    assert.ok(requests.includes('https://static.cloudflareinsights.com/beacon.min.js'));
+    const fr = await widgetFrame(page, 'loan');
+    await fr.locator('#principal').fill('98765');
+    await page.waitForFunction(() => window.__events.length === 1);
+    const sent = await page.evaluate(() => window.dataLayer.map((a) => [...a]).filter((a) => a[0] === 'event'));
+    assert.equal(sent.length, 1);
+    assert.deepEqual(Object.keys(sent[0][2]).sort(), ['calculator', 'first_campaign', 'first_medium', 'first_source', 'last_campaign', 'last_medium', 'last_source', 'visit_count']);
+    assert.doesNotMatch(JSON.stringify(sent), /98765/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  servers.forEach((s) => s.close());
+  rmSync(TMP, { recursive: true, force: true });
+}
+
+/* ------------------------------------------------------------------ */
+console.log('\n[최근 사용 · 많이 찾는 순서 · 다음 계산]');
+for (const width of [390, 1440]) {
+  await test(`${width}px: 최근 5개·상대 시각·옛 형식 호환·이어서 계산, 추천 링크, 세 가지 보기에서 넘침 없음`, async () => {
+    const { context, newPage, errors } = await newCtx({ width, height: 900 });
+    const page = await newPage();
+    await page.goto(`${BASE}/`);
+    await page.evaluate(() => {
+      const min = 60000, now = Date.now();
+      localStorage.setItem('calc-hub:v1:recent', JSON.stringify([
+        { id: 'loan', at: now - 5 * min }, { id: 'salary', at: now - 180 * min }, { id: 'gold-tax', at: now - 2 * 1440 * min }, 'gift-tax', { id: 'no-such', at: now }
+      ]));
+    });
+    await page.reload();
+    const items = page.locator('#recent-list .recent-item');
+    assert.deepEqual(await items.evaluateAll((l) => l.map((a) => a.dataset.recent)), ['loan', 'salary', 'gold-tax', 'gift-tax']);
+    assert.deepEqual((await page.locator('.recent-when').allInnerTexts()), ['5분 전', '3시간 전', '2일 전']);
+    assert.deepEqual((await page.locator('.recent-go').allInnerTexts()), ['이어서 계산', '이어서 계산', '다시 열기', '이어서 계산']);
+    for (const id of ['tax-saver', 'us-stock-tax', 'jeonse-loan', 'basic-pension', 'loan']) {
+      await page.goto(`${BASE}/#${id}`);
+      await page.waitForSelector(`#panel-${id}:not([hidden])`);
+    }
+    await page.goto(`${BASE}/#home`);
+    await page.waitForSelector('#home-view:not([hidden])');
+    assert.equal(await items.count(), 5);
+    assert.equal((await page.locator('.recent-when').first().innerText()), '방금 전');
+
+    // 이어서 계산 → 저장된 입력값 복원
+    await page.goto(`${BASE}/#loan`);
+    let fr = await (await page.locator('#panel-loan iframe.frame').elementHandle()).contentFrame();
+    await fr.locator('#principal').fill('23000');
+    await page.goto(`${BASE}/`);
+    await page.reload();
+    await page.click('[data-recent=loan]');
+    fr = await (await page.locator('#panel-loan iframe.frame').elementHandle()).contentFrame();
+    await fr.waitForSelector('#principal');
+    await page.waitForTimeout(300);
+    assert.equal(await fr.locator('#principal').inputValue(), '23000');
+
+    await page.goto(`${BASE}/`);
+    await page.reload();
+    assert.equal(await page.locator('.popular-item').count(), site.popular.length);
+    for (const c of calcs) {
+      const links = page.locator(`[data-card=${c.id}] + .card-next a`);
+      assert.deepEqual(await links.evaluateAll((l) => l.map((a) => a.getAttribute('data-route'))), c.next.map((n) => `#${n.id}`), c.id);
+    }
+    for (const mode of ['base', 'large', 'xl']) {
+      await page.click(`[data-read-set=${mode}]`);
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(sw <= width, `${mode} scrollWidth ${sw}`);
+      for (const h of await page.locator('.next-link:visible, .popular-item, .recent-go').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height))) assert.ok(h >= 48, `${mode} 높이 ${h}`);
+    }
+    await page.click('[data-read-set=base]');
+    await page.screenshot({ path: join(SHOTS, `recent-${width}.png`), fullPage: true });
+    await page.click('[data-card=salary] + .card-next a >> nth=0');
+    await page.waitForSelector('#panel-loan:not([hidden])');
+    await page.goto(`${BASE}/gift-tax/`);
+    await page.click('.next-steps a >> nth=1');
+    await page.waitForURL(`${BASE}/jeonse-loan/`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+}
+
 await browser.close();
 server.close();
 console.log(`\nE2E: ${passed} 통과, ${failures.length} 실패  (대상: 계산기 8종 — 외부 위젯 3 + 자체 위젯 5)`);

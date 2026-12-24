@@ -144,6 +144,34 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 2. PR → `main` 머지. 배포 워크플로가 설정을 반영해 다시 빌드한 뒤 SEO·링크를 점검하고 배포합니다.
 3. 끄려면 `enabled`를 `false`로 되돌립니다.
 
+## 분석 켜기 (기본값: 꺼짐)
+
+기본 빌드는 분석 저장 0건·외부 전송 0건입니다. 측정 ID·토큰 발급은 운영자가 직접 합니다.
+
+- **GA4**: [analytics.google.com](https://analytics.google.com) → 관리 → 데이터 스트림 → 웹 → 측정 ID(`G-…`)
+- **Cloudflare Web Analytics**: Cloudflare 대시보드 → Web Analytics → 사이트 추가 → 토큰(32자리). 방문 수만 집계하고 아래 커스텀 이벤트는 받지 않습니다.
+
+```bash
+node scripts/enable-analytics.mjs ga4 G-XXXXXXXXXX      # 또는: cloudflare <32자리 토큰>
+node scripts/enable-analytics.mjs off                   # 끄기
+```
+
+`data/analytics.json`만 바뀝니다. PR로 `main`에 머지하면 배포 빌드가 해당 서비스의 도메인만 CSP에 추가하고, 푸터에 방문 통계 안내를 붙입니다. `npm test`는 설정과 무관하게 분석을 끈 빌드를 검증합니다. `enabled: true`만 켜면 외부 전송 없이 이 기기에 유입 경로·방문 횟수만 기록합니다.
+
+| 이벤트 | 시점 | 값 |
+|---|---|---|
+| `calculator_complete` | 자체 위젯 5종에서 입력을 바꿔 결과가 갱신됨 | `calculator` |
+| `calculator_view` | 외부 위젯 3종을 염(안쪽 계산은 알 수 없음) | `calculator` |
+| `share` | 공유·복사 성공(취소 제외) | `calculator`(홈은 없음), `method` |
+| `example_chip_click` | 첫 화면 생활 예시 | `calculator` |
+| `recent_open` | 최근 사용 목록에서 열기 | `calculator` |
+| `partner_click` | 푸터 상호 이동 카드 | — |
+
+GA4에는 유입 귀속(`first_*`·`last_*`·`visit_count`)이 함께 갑니다. 입력 숫자·결과 금액·생년월일·검색어는 싣지 않습니다. 유입 링크 예: `…/calculator-hub/?utm_source=youtube&utm_medium=shorts&utm_campaign=short_40`
+
+- 광고(애드센스)를 켠 빌드에는 CSP를 넣지 않습니다(애드센스는 도메인 허용 목록 방식 CSP를 지원하지 않음).
+- **다음 계산·많이 찾는 순서**: `data/calculators.json`의 `next`(2개), `data/site.json`의 `popular`. 둘 다 편집 기준이며 이용 통계가 아닙니다.
+
 ## SEO·GEO 구성 (티스토리 AI 크롤러 차단 우회)
 
 티스토리 robots.txt는 GPTBot·ClaudeBot·PerplexityBot 등을 막고 있어, 블로그 본문은 AI 검색에 잘 인용되지 않습니다. 이 허브는 계산 공식·기준·FAQ·블로그 출처를 **자체 정적 HTML과 llms.txt**로 공개해 AI가 읽을 수 있게 하고, 답변에서 블로그 글로 되돌아가는 링크(출처)를 제공합니다.

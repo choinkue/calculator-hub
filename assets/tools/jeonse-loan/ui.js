@@ -1,11 +1,13 @@
 import { jeonseLoan, validateJeonse, manwon } from '../lib/jeonse.js';
 import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
+import { completeReporter } from '../lib/complete.js';
 
 const $ = (s) => document.querySelector(s);
 const radio = (n) => document.querySelector(`input[name=${n}]:checked`).value;
 const pct = (x) => `${Math.round(x * 100)}%`;
 const KEY = 'jeonse-loan';
+const complete = completeReporter('jeonse-loan');
 const DEFAULTS = { deposit: 30000, region: 'capital' };
 const EXAMPLES = {
   'jeonse-3eok': { deposit: 30000, region: 'capital' },
@@ -36,7 +38,8 @@ function render() {
   $('#err').textContent = err;
   $('#res').hidden = !!err;
   $('#deposit-hint').textContent = err ? '' : `= ${manwon(p.deposit)}`;
-  if (err) { last = null; return; }
+  if (err) { last = null; complete(null); return; }
+  complete(p);
   const r = jeonseLoan(p);
   last = { p, r };
   $('#line').textContent = `약 ${manwon(r.loan)}까지 빌리고, 내 돈 ${manwon(r.ownMoney)}이 필요해요.`;
@@ -99,6 +102,7 @@ function applyExample(id) {
 }
 
 function reset() {
+  complete.rebase();
   applyState(DEFAULTS);
   clearSaved(KEY);
   compare.clear();

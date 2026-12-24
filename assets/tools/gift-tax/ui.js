@@ -3,10 +3,12 @@ import { manwon } from '../lib/jeonse.js';
 import { won } from '../lib/salary.js';
 import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
+import { completeReporter } from '../lib/complete.js';
 
 const $ = (s) => document.querySelector(s);
 const relation = () => $('input[name=relation]:checked').value;
 const KEY = 'gift-tax';
+const complete = completeReporter('gift-tax');
 const today = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -72,7 +74,8 @@ function render() {
   $('#res').hidden = !!err;
   $('#amount-hint').textContent = p.amount > 0 ? `= ${manwon(p.amount)}` : '';
   $('#prior-hint').textContent = p.prior > 0 ? `= ${manwon(p.prior)}` : '';
-  if (err) { last = null; return; }
+  if (err) { last = null; complete(null); return; }
+  complete({ ...p, credit: $('#credit').checked });
   const r = giftTax(p);
   const useCredit = $('#credit').checked;
   const shown = useCredit ? r.taxAfterCredit : r.tax;
@@ -150,6 +153,7 @@ function applyExample(id) {
 }
 
 function reset() {
+  complete.rebase();
   applyState({ ...DEFAULTS, date: today() });
   clearSaved(KEY);
   compare.clear();

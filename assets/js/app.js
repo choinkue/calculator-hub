@@ -17,6 +17,26 @@
     panels[p.getAttribute('data-calc')] = p;
   });
 
+  /* 분석 모듈이 없거나 실패해도 화면은 그대로 동작합니다. 이벤트에는 계산기 id·공유 방식만 싣습니다. */
+  function track(name, extra) {
+    try { window.CALC_HUB_ANALYTICS.instance.track(name, extra); } catch (e) { /* ignore */ }
+  }
+  function has(id) { return Object.prototype.hasOwnProperty.call(panels, id); }
+  // 외부 위젯은 안에서 계산 완료를 알 수 없어, 열린 것만 셉니다.
+  function trackView(id) {
+    if (/^https?:/.test(panels[id].getAttribute('data-widget'))) track('calculator_view', { calculator: id });
+  }
+  // 자체 위젯의 계산 완료 알림 — 해당 패널의 iframe 이 보낸 것만 받습니다.
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.type !== 'calc-hub:complete' || !has(d.widget)) return;
+    var f = panels[d.widget].querySelector('iframe.frame');
+    if (f && e.source === f.contentWindow) track('calculator_complete', { calculator: d.widget });
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.foot-cross-card')) track('partner_click');
+  });
+
   function widgetUrl(panel) {
     return OVR[panel.getAttribute('data-calc')] || panel.getAttribute('data-widget');
   }
@@ -110,14 +130,26 @@
   function readJson(key) {
     try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
   }
+  var RECENT_MAX = 5;
+  // 예전 형식(id 문자열 목록)도 그대로 읽습니다.
   function recentList() {
     var v = readJson(RECENT_KEY);
-    return Array.isArray(v) ? v : [];
+    if (!Array.isArray(v)) return [];
+    return v.map(function (x) { return typeof x === 'string' ? { id: x } : x; })
+      .filter(function (x) { return x && typeof x.id === 'string'; });
+  }
+  function ago(at) {
+    if (typeof at !== 'number') return '';
+    var min = Math.floor((Date.now() - at) / 60000);
+    if (min < 1) return '방금 전';
+    if (min < 60) return min + '분 전';
+    if (min < 1440) return Math.floor(min / 60) + '시간 전';
+    return Math.floor(min / 1440) + '일 전';
   }
   function remember(id) {
-    var list = recentList().filter(function (x) { return x && x.id !== id; });
+    var list = recentList().filter(function (x) { return x.id !== id; });
     list.unshift({ id: id, at: Date.now() });
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 3))); } catch (e) { /* 저장 생략 */ }
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX))); } catch (e) { /* 저장 생략 */ }
   }
 
   /* ---------- 가족·지인에게 보내기 (허브·계산기 공통) ----------
@@ -139,13 +171,17 @@
     var desc = btn.getAttribute('data-share-text') || (meta && meta.getAttribute('content')) || '';
     return { title: title, text: desc, url: shareUrl(btn) };
   }
+  function trackShare(btn, method) {
+    var panel = btn.closest && btn.closest('.panel');
+    track('share', panel ? { calculator: panel.getAttribute('data-calc'), method: method } : { method: method });
+  }
   function shareSay(btn, text) {
     var box = btn.closest ? btn.closest('.share-box') : null;
     var msg = box && box.querySelector('[data-share-msg]');
     if (msg) msg.textContent = text;
   }
   function copyForShare(btn, full) {
-    var done = function () { shareSay(btn, '요약과 주소를 복사했습니다. 메신저에 붙여넣으세요.'); };
+    var done = function () { trackShare(btn, 'copy'); shareSay(btn, '요약과 주소를 복사했습니다. 메신저에 붙여넣으세요.'); };
     var fail = function () {
       var ta = document.createElement('textarea');
       ta.value = full;
@@ -170,7 +206,7 @@
     catch (e) { copyForShare(btn, full); return; }
     if (!pending || typeof pending.then !== 'function') { copyForShare(btn, full); return; }
     pending.then(
-      function () { shareSay(btn, '가족·지인에게 보낼 내용을 공유했습니다.'); },
+      function () { trackShare(btn, 'native'); shareSay(btn, '가족·지인에게 보낼 내용을 공유했습니다.'); },
       function (err) {
         if (err && err.name === 'AbortError') return; // 사용자가 공유창을 닫음
         copyForShare(btn, full);
@@ -190,6 +226,7 @@
     if (only) {
       activatePanel(only);
       remember(only.getAttribute('data-calc'));
+      trackView(only.getAttribute('data-calc'));
       // 바로가기 줄에서 지금 보는 계산기가 화면 밖이면 보이도록 옆으로 옮깁니다.
       var cur = document.querySelector('.switcher [aria-current="page"]');
       var list = cur && cur.closest('ul');
@@ -219,23 +256,28 @@
   function renderRecent() {
     if (!recentBox || !recentUl) return;
     recentUl.textContent = '';
-    recentList().forEach(function (item) {
-      if (!item || !Object.prototype.hasOwnProperty.call(panels, item.id)) return;
+    recentList().slice(0, RECENT_MAX).forEach(function (item) {
+      if (!has(item.id)) return;
       var card = document.querySelector('[data-card="' + item.id + '"]');
       if (!card) return;
       var a = el('a', '', 'recent-item');
       a.setAttribute('href', item.id + '/');
       a.setAttribute('data-route', '#' + item.id);
+      a.setAttribute('data-recent', item.id);
       a.appendChild(card.querySelector('.card-ico .ico').cloneNode(true));
-      var body = el('span');
+      var body = el('span', '', 'recent-body');
       body.appendChild(el('strong', card.querySelector('.card-title').textContent));
-      var last = readJson(LAST_PREFIX + item.id);
+      var when = ago(item.at);
+      if (when) body.appendChild(el('em', when, 'recent-when'));
+      // 외부 위젯은 입력값을 되살릴 수 있다고 약속할 수 없어 ‘다시 열기’로 안내합니다.
+      var local = !/^https?:/.test(panels[item.id].getAttribute('data-widget'));
+      var saved = readJson('calc-hub:v1:' + item.id);
+      var last = readJson(LAST_PREFIX + item.id + (saved && saved.mode === 'sev' ? '-sev' : ''));
       if (last && typeof last.text === 'string') {
         body.appendChild(el('b', last.text));
         body.appendChild(el('small', String(last.input || '')));
-      } else {
-        body.appendChild(el('small', '다시 열어 이어서 계산하기'));
       }
+      body.appendChild(el('span', local ? '이어서 계산' : '다시 열기', 'recent-go'));
       a.appendChild(body);
       var li = el('li');
       li.appendChild(a);
@@ -248,7 +290,10 @@
   if (clearBtn) {
     clearBtn.addEventListener('click', function () {
       try {
-        recentList().forEach(function (x) { localStorage.removeItem(LAST_PREFIX + x.id); });
+        recentList().forEach(function (x) {
+          localStorage.removeItem(LAST_PREFIX + x.id);
+          localStorage.removeItem(LAST_PREFIX + x.id + '-sev');
+        });
         localStorage.removeItem(RECENT_KEY);
       } catch (e) { /* ignore */ }
       renderRecent();
@@ -266,7 +311,9 @@
     });
   });
 
+  var shown = '';
   function showHome() {
+    shown = '';
     Object.keys(panels).forEach(function (k) { panels[k].hidden = true; });
     calcView.hidden = true;
     homeView.hidden = false;
@@ -291,6 +338,7 @@
     document.title = panel.getAttribute('data-title') + ' | 계산기 허브';
     activatePanel(panel);
     remember(id);
+    if (shown !== id) { shown = id; trackView(id); }
     if (userNav) {
       window.scrollTo(0, 0);
       var h = panel.querySelector('.panel-title');
@@ -311,7 +359,10 @@
   // 점진적 향상: href 는 실제 페이지(크롤러·JS 없는 환경), 클릭은 해시 라우팅으로 처리
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-route]');
-    if (!a || a.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!a || a.defaultPrevented || e.button !== 0) return;
+    if (a.hasAttribute('data-example')) track('example_chip_click', { calculator: a.getAttribute('data-route').replace(/^#/, '') });
+    if (a.hasAttribute('data-recent')) track('recent_open', { calculator: a.getAttribute('data-recent') });
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     var target = a.getAttribute('data-route');
     var ex = a.getAttribute('data-example');
