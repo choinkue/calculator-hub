@@ -9,7 +9,9 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { loadMonetization } from './monetization.mjs';
+import { csp, FIELD } from './enable-analytics.mjs';
 import { netSalary, won } from '../assets/tools/lib/salary.js';
 import { compareAll } from '../assets/tools/lib/loan.js';
 import { basicPension } from '../assets/tools/lib/basic-pension.js';
@@ -27,6 +29,14 @@ const money = loadMonetization(
   process.argv.includes('--no-monetization') ? null : resolve(ROOT, process.env.MONETIZATION_CONFIG || 'data/monetization.json'),
   calcs.map((c) => c.id)
 );
+
+// --no-analytics 는 설정과 무관하게 분석을 끈 빌드(npm test 기준).
+const analytics = process.argv.includes('--no-analytics')
+  ? { enabled: false, provider: '', cloudflareToken: '', ga4MeasurementId: '' }
+  : JSON.parse(readFileSync(resolve(ROOT, process.env.ANALYTICS_CONFIG || 'data/analytics.json'), 'utf8'));
+if (typeof analytics.enabled !== 'boolean' || !['', 'cloudflare', 'ga4'].includes(analytics.provider)) throw new Error('analytics 설정 오류: enabled 는 true/false, provider 는 빈 값·cloudflare·ga4');
+for (const [field, format] of Object.values(FIELD)) if (analytics[field] && !format.test(analytics[field])) throw new Error(`analytics 설정 오류: ${field} 형식이 올바르지 않습니다`);
+const analyticsOn = createRequire(import.meta.url)('../assets/js/analytics.js').providers(analytics);
 
 const SITE_URL = (process.env.SITE_URL || site.siteUrl).replace(/\/?$/, '/');
 const LASTMOD = process.env.BUILD_DATE || site.asOf;
@@ -199,6 +209,16 @@ ${c.related
 </nav>`;
 }
 
+/* 결과 바로 아래 · 허브 카드 아래의 ‘다음 계산’ 2개 (data/calculators.json 의 next) */
+function renderNext(c, mode, cls) {
+  return `<nav class="${cls}" aria-label="${esc(c.title)} 다음에 확인할 계산">
+  <p class="next-title">이어서 확인해 보세요</p>
+  <ul>
+${c.next.map((n) => `    <li><a class="btn btn-outline next-link" ${calcLink(n.id, mode)}>${esc(n.label)}</a></li>`).join('\n')}
+  </ul>
+</nav>`;
+}
+
 function renderViewer(c, mode) {
   const live = isLive(c);
   const src = widgetSrc(c, mode);
@@ -227,6 +247,7 @@ function renderPanel(c, mode) {
     <p class="for-who"><strong>이런 분께 추천해요</strong> ${esc(c.forWho)}</p>
   </header>
   ${renderViewer(c, mode)}
+  ${renderNext(c, mode, 'next-steps')}
   ${renderRelated(c, mode)}
   <div class="about-more">
     <p class="plain">${esc(c.plain)}</p>
@@ -281,11 +302,17 @@ ${site.research.links.map((l) => `      ${extLink(l.url, l.title)}`).join('\n')}
     </p>`;
 }
 
+// 외부 전송을 켠 빌드에만 나오는 안내.
+const analyticsNotice = () =>
+  analyticsOn.length
+    ? `\n    <p class="foot-note">방문 통계를 위해 ${analyticsOn.map((k) => ({ ga4: 'Google Analytics(쿠키 사용)', cloudflare: 'Cloudflare Web Analytics' })[k]).join('·')}를 사용합니다. 입력한 숫자와 계산 결과는 보내지 않습니다.</p>`
+    : '';
+
 function renderFooter(mode) {
   const up = mode === 'hub' ? '' : '../';
   return `<footer class="foot">
   <div class="wrap">
-    <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 투자·세무 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)} (${esc(site.lawBasis)}).</p>${money.footerNotice()}
+    <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 투자·세무 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)} (${esc(site.lawBasis)}).</p>${money.footerNotice()}${analyticsNotice()}
     <p class="foot-links">
       ${extLink(site.blogs.invest.url, `${site.blogs.invest.name} (투자·절세)`)}
       <span aria-hidden="true">·</span>
@@ -372,14 +399,20 @@ const verificationMeta = () =>
     .join('');
 
 // 보기 모드는 첫 화면이 깜빡이지 않게 <head> 에 그대로 넣습니다(안내·404 페이지 포함).
-const READMODE_JS = readFileSync(join(ROOT, 'assets/js/readmode.js'), 'utf8');
+const READMODE_JS = readFileSync(join(ROOT, 'assets/js/readmode.js'), 'utf8').replace(/\r\n/g, '\n');
+const JS_CLASS = "document.documentElement.className='js'";
+// 계산기 화면(허브·개별 페이지)에만 CSP 와 분석 설정을 넣습니다.
+// 애드센스는 도메인 허용 목록 방식의 CSP 를 지원하지 않아, 광고를 켠 빌드에는 CSP 를 넣지 않습니다.
+const clientMeta = () =>
+  (money.adsenseOn ? '' : `\n<meta http-equiv="Content-Security-Policy" content="${csp(analyticsOn, [JS_CLASS, READMODE_JS])}">`) +
+  `\n<meta name="calc-hub-analytics" content="${esc(JSON.stringify(analytics))}">`;
 
-function head({ title, description, canonical, base, extra = '', robots = 'index,follow,max-image-preview:large' }) {
+function head({ title, description, canonical, base, extra = '', robots = 'index,follow,max-image-preview:large', client = false }) {
   const og = `${SITE_URL}assets/og.png`;
   return `<!doctype html>
 <html lang="ko" class="no-js">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">${client ? clientMeta() : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -404,7 +437,7 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${verificat
 <meta name="twitter:image:alt" content="${esc(OG_ALT)}">
 <link rel="stylesheet" href="${base}assets/css/styles.css">
 ${extra}
-<script>document.documentElement.className='js'</script>
+<script>${JS_CLASS}</script>
 <script>${READMODE_JS}</script>
 </head>`;
 }
@@ -420,6 +453,7 @@ function renderHub() {
           <span class="card-for"><b>이런 분께 추천해요</b> ${esc(c.forWho)}</span>
           <span class="card-foot"><span class="card-time">${svg(UI_ICONS.clock)}입력 ${esc(PREVIEWS[c.id].time)}</span><span class="card-go">바로 계산하기 ${svg(UI_ICONS.arrow)}</span></span>
         </a>
+        ${renderNext(c, 'hub', 'card-next')}
       </li>`;
 
   const sections = site.categories
@@ -482,7 +516,7 @@ ${calcs.filter((c) => c.category === cat.id).map(card).join('\n')}
 
   const title = `${site.seoTitle} | ${site.name}`;
 
-  return `${head({ title, description: site.seoDescription, canonical: SITE_URL, base: '', extra: jsonLd(ld) + money.headScript() })}
+  return `${head({ title, description: site.seoDescription, canonical: SITE_URL, base: '', extra: jsonLd(ld) + money.headScript(), client: true })}
 <body data-mode="hub">
 <a class="skip" href="#main">본문 바로가기</a>
 ${renderHeader('hub')}
@@ -512,8 +546,16 @@ ${QUICK_EXAMPLES.map((e) => `          <li><a class="qs-chip" href="${e.calc}/" 
     </div>
 
     <section class="recent" id="recent" aria-labelledby="recent-h" hidden>
-      <div class="recent-head"><h2 id="recent-h">최근 계산 바로가기</h2><button type="button" class="recent-clear" id="recent-clear">기록 지우기</button></div>
+      <div class="recent-head"><h2 id="recent-h">최근 사용한 계산기</h2><button type="button" class="recent-clear" id="recent-clear">기록 지우기</button></div>
       <ul class="recent-list" id="recent-list"></ul>
+    </section>
+
+    <section class="popular" aria-labelledby="popular-h">
+      <h2 id="popular-h">많이 찾는 순서</h2>
+      <p class="popular-note">편집자가 정한 순서예요(이용 통계가 아닙니다).</p>
+      <ol class="popular-list">
+${site.popular.map((id, i) => `        <li><a class="popular-item" href="${id}/" data-route="#${id}"><span class="popular-no" aria-hidden="true">${i + 1}</span>${esc(byId[id].title)}</a></li>`).join('\n')}
+      </ol>
     </section>
 
     <div class="filter js-only" role="group" aria-label="계산기 분류">
@@ -578,6 +620,7 @@ ${calcs.map((c) => renderPanel(c, 'hub')).join('\n')}
 
 </main>
 ${renderFooter('hub')}
+<script src="assets/js/analytics.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 </body>
 </html>
@@ -609,6 +652,7 @@ function renderPage(c) {
     canonical: pageUrl(c),
     base: '../',
     extra: jsonLd(ld) + money.headScript(),
+    client: true,
     robots: live ? 'index,follow,max-image-preview:large' : 'noindex,follow'
   })}
 <body data-mode="page" data-calc="${c.id}">
@@ -621,6 +665,7 @@ ${renderHeader('page')}
   </section>
 </main>
 ${renderFooter('page')}
+<script src="../assets/js/analytics.js" defer></script>
 <script src="../assets/js/app.js" defer></script>
 </body>
 </html>
@@ -782,7 +827,7 @@ if (DIST !== join(ROOT, 'dist') && existsSync(DIST) && readdirSync(DIST).length 
 }
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
-cpSync(join(ROOT, 'assets'), join(DIST, 'assets'), { recursive: true });
+cpSync(join(ROOT, 'assets'), join(DIST, 'assets'), { recursive: true, filter: (src) => !src.endsWith('package.json') });
 
 const put = (rel, body) => {
   const p = join(DIST, rel);

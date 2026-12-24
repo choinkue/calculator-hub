@@ -105,6 +105,27 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .recent-item strong { font-size: .95rem; }
 .recent-item b { font-size: 1.15rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .recent-item small { font-size: .85rem; color: var(--muted); }
+.recent-item .recent-body { flex: 1; }
+.recent-item .recent-when { font-style: normal; font-size: .85rem; color: var(--muted); }
+.recent-item .recent-go { flex-direction: row; align-items: center; justify-content: center; min-height: var(--tap); margin-top: 8px; border: 1.5px solid var(--navy); border-radius: var(--r); font-weight: 800; font-size: .98rem; }
+
+/* ---------- 많이 찾는 순서 ---------- */
+.popular { margin-bottom: 24px; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
+.popular h2 { font-size: 1.2rem; }
+.popular-note { margin: 2px 0 10px; font-size: .85rem; color: var(--muted); }
+.popular-list { display: grid; gap: 8px; }
+.popular-list li { min-width: 0; }
+.popular-item { display: flex; align-items: center; gap: 12px; height: 100%; min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--paper-2); text-decoration: none; font-weight: 800; font-size: .98rem; line-height: 1.4; }
+.popular-no { flex: none; min-width: 1.2em; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* ---------- 다음 계산 2개 ---------- */
+.grid > li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.grid > li > .card { flex: 1; height: auto; }
+.next-title { margin: 0 0 6px; font-size: .9rem; font-weight: 800; color: var(--muted); }
+.next-steps ul, .card-next ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.next-steps li, .card-next li { display: flex; min-width: 0; }
+.next-link { width: 100%; min-height: var(--tap); padding: 6px 10px; font-size: .95rem; line-height: 1.35; }
+.next-steps { margin-top: 14px; }
 
 /* ---------- 분류 필터 ---------- */
 .filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
@@ -295,6 +316,7 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
   .quick-start { padding: 24px; }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .recent-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .popular-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filter button { flex: 0 0 auto; min-width: 150px; }
   .steps { grid-template-columns: repeat(3, 1fr); }
   .steps li { border-top: 0; border-left: 1px solid var(--line); }
@@ -327,8 +349,9 @@ html[data-read="xl"] {
 }
 html[data-read="xl"] body { font-size: 23px; line-height: 1.8; }
 html[data-read="xl"] :focus-visible { outline-width: 4px; }
-html[data-read="xl"] :is(.card, .block, .steps, .recent, .switcher, .frame-wrap, .rel-card, .recent-item, .about-more, .trust li, .card-preview, .filter button, .share-box) { border-color: #000; }
-html[data-read="xl"] :is(.card, .rel-card, .filter button, .recent-item) { border-width: 2px; }
+html[data-read="xl"] :is(.card, .block, .steps, .recent, .switcher, .frame-wrap, .rel-card, .recent-item, .popular, .popular-item, .about-more, .trust li, .card-preview, .filter button, .share-box) { border-color: #000; }
+html[data-read="xl"] :is(.card, .rel-card, .filter button, .recent-item, .popular-item) { border-width: 2px; }
+html[data-read="xl"] :is(.next-steps, .card-next) ul { grid-template-columns: 1fr; }
 html[data-read="xl"] :is(.card-money .card-ico, .tag) { border: 2px solid currentColor; }
 html[data-read="large"] :is(.btn, .switcher a, .links a, .open-new, .top-links a, .brand, .acc summary),
 html[data-read="xl"] :is(.btn, .switcher a, .links a, .open-new, .top-links a, .brand, .acc summary) { min-height: var(--tap); }

@@ -285,6 +285,25 @@ test('각 패널에 금융 면책(role=note), CTA(투자탐험가 링크), FAQ, 
   }
 });
 
+console.log('\n[분석 · CSP · 추천]');
+test('허브+8종 모두 analytics.js 를 app.js 앞에서 로드, CSP 존재, 분석 도메인·ID 없음', () => {
+  for (const p of pages) {
+    const html = read(p);
+    assert.ok(html.indexOf('assets/js/analytics.js') > 0 && html.indexOf('assets/js/analytics.js') < html.indexOf('assets/js/app.js'), p);
+    const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1];
+    assert.ok(csp && /default-src 'self'/.test(csp) && /connect-src 'none'/.test(csp) && !/unsafe/.test(csp), `${p} CSP`);
+    assert.doesNotMatch(html, /googletagmanager|cloudflareinsights|\bG-[A-Z0-9]{8,}\b/, p);
+    assert.match(html, /<meta name="calc-hub-analytics" content="\{&quot;enabled&quot;:false,/, p);
+  }
+});
+test('계산기마다 다음 계산 2개(자기 자신 아님), 많이 찾는 순서는 실제 id', () => {
+  for (const c of calcs) {
+    assert.equal(c.next.length, 2, c.id);
+    for (const n of c.next) assert.ok(IDS.includes(n.id) && n.id !== c.id && n.label, `${c.id} next ${n.id}`);
+  }
+  assert.ok(site.popular.length && site.popular.every((id) => IDS.includes(id)));
+});
+
 console.log('\n[링크 무결성]');
 test('외부 링크는 위젯·투자탐험가 호스트만, 블로그 링크는 target=_blank + rel=noopener', () => {
   for (const p of pages) {

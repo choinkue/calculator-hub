@@ -1,11 +1,13 @@
 import { basicPension, validatePension, won } from '../lib/basic-pension.js';
 import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
+import { completeReporter } from '../lib/complete.js';
 
 const $ = (s) => document.querySelector(s);
 const radio = (n) => document.querySelector(`input[name=${n}]:checked`).value;
 const n0 = (n) => Math.round(n).toLocaleString('ko-KR');
 const KEY = 'basic-pension';
+const complete = completeReporter('basic-pension');
 const DEFAULTS = { household: 'single', income: 100, tier: 'unknown' };
 const EXAMPLES = {
   'pension-single': { household: 'single', income: 100, tier: 'unknown' },
@@ -37,7 +39,8 @@ function render() {
   const err = validatePension(p);
   $('#err').textContent = err;
   $('#res').hidden = !!err;
-  if (err) { last = null; return; }
+  if (err) { last = null; complete(null); return; }
+  complete(p);
   const r = basicPension(p);
   last = { p, r };
   const who = p.household === 'couple' ? '부부 합산' : '혼자';
@@ -113,6 +116,7 @@ function applyExample(id) {
 }
 
 function reset() {
+  complete.rebase();
   applyState(DEFAULTS);
   clearSaved(KEY);
   compare.clear();

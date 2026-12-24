@@ -1,11 +1,13 @@
 import { compareAll, validate, won } from '../lib/loan.js';
 import { loadSaved, saveState, clearSaved, showRestored, bindCopy, onExample, bindAmountTools, createCompare } from '../lib/friendly.js';
 import { reportHeight } from '../lib/frame-height.js';
+import { completeReporter } from '../lib/complete.js';
 
 const $ = (s) => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const radio = (name) => document.querySelector(`input[name=${name}]:checked`).value;
 const KEY = 'loan';
+const complete = completeReporter('loan');
 
 const DEFAULTS = { principal: 10000, rate: 4.5, term: 30, unit: 'years', method: 'equal' };
 const EXAMPLES = {
@@ -80,8 +82,9 @@ function render() {
   const err = validate(input);
   $('#err').textContent = err;
   $('#result').hidden = !!err;
-  if (err) { lastResult = null; return; }
+  if (err) { lastResult = null; complete(null); return; }
 
+  complete(input);
   const list = compareAll(input);
   const minInt = Math.min(...list.map((s) => s.totalInterest));
   const tb = $('#cmp tbody');
@@ -191,6 +194,7 @@ function applyExample(id) {
 }
 
 function reset() {
+  complete.rebase();
   applyState(DEFAULTS);
   clearSaved(KEY);
   compare.clear();

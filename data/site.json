@@ -14,6 +14,7 @@
     "naver": ""
   },
   "lead": "복잡한 세금과 이자, 숫자만 넣으면 바로 계산됩니다. 투자탐험가가 만든 공식 계산기예요.",
+  "popular": ["salary", "loan", "tax-saver", "basic-pension", "gift-tax"],
   "steps": [
     {
       "no": "1",

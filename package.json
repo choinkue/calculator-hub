@@ -9,7 +9,8 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test:build": "node scripts/build.mjs --no-monetization",
+    "test:build": "node scripts/build.mjs --no-monetization --no-analytics",
+    "test:analytics": "node tests/analytics.test.mjs",
     "test:seo": "node tests/seo.test.mjs",
     "test:money": "node tests/monetization.test.mjs",
     "check:release": "npm run build && node tests/seo.test.mjs",
@@ -17,7 +18,7 @@
     "og": "node scripts/make-og.mjs",
     "test:static": "node tests/static.test.mjs",
     "test:e2e": "node tests/e2e.test.mjs",
-    "test": "npm run test:build && npm run test:static && node tests/seo.test.mjs --no-monetization && npm run test:money && npm run test:e2e",
+    "test": "npm run test:build && npm run test:static && node tests/seo.test.mjs --no-monetization && npm run test:money && npm run test:analytics && npm run test:e2e",
     "check:live": "node tests/live-check.mjs"
   },
   "devDependencies": {
