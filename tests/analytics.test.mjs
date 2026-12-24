@@ -181,7 +181,7 @@ test('소스에 측정 ID·토큰 하드코딩 0 (data/analytics.json 만 값을
 test('위젯은 완료 알림에 종류와 위젯 id 만 실음', () => {
   const lib = readFileSync(join(ROOT, 'assets/tools/lib/complete.js'), 'utf8');
   assert.equal((lib.match(/postMessage\(/g) || []).length, 1);
-  assert.ok(lib.includes("postMessage({ type: 'calc-hub:complete', widget }, '*')"));
+  assert.ok(lib.includes("postMessage({ type: 'calc-hub:complete', widget }, window.location.origin)"));
 });
 
 rmSync(TMP, { recursive: true, force: true });

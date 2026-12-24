@@ -417,6 +417,7 @@ function head({ title, description, canonical, base, extra = '', robots = 'index
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${robots}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0f2942">
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${verificationMeta()}
 <link rel="icon" href="${base}assets/favicon.svg" type="image/svg+xml">

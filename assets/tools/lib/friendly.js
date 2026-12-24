@@ -147,7 +147,9 @@ export function bindCopy(btnId, msgId, buildText) {
 
 /* 허브의 생활 예시 칩 → iframe 위젯으로 예시 적용 요청을 받습니다. */
 export function onExample(widget, handler) {
+  const allowed = [window.location.origin, 'https://choinkue.github.io'];
   window.addEventListener('message', (e) => {
+    if (!allowed.includes(e.origin)) return;
     const d = e.data;
     if (d && d.type === 'calc-hub:example' && d.widget === widget) handler(d.example);
   });

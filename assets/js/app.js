@@ -26,8 +26,12 @@
   function trackView(id) {
     if (/^https?:/.test(panels[id].getAttribute('data-widget'))) track('calculator_view', { calculator: id });
   }
-  // 자체 위젯의 계산 완료 알림 — 해당 패널의 iframe 이 보낸 것만 받습니다.
+  // postMessage 를 주고받는 출처: 이 사이트와 외부 위젯 호스트뿐입니다.
+  var ALLOWED_ORIGINS = [window.location.origin, 'https://choinkue.github.io'];
+
+  // 자체 위젯의 계산 완료 알림 — 허용 출처이면서 해당 패널의 iframe 이 보낸 것만 받습니다.
   window.addEventListener('message', function (e) {
+    if (ALLOWED_ORIGINS.indexOf(e.origin) === -1) return;
     var d = e.data;
     if (!d || d.type !== 'calc-hub:complete' || !has(d.widget)) return;
     var f = panels[d.widget].querySelector('iframe.frame');
@@ -60,8 +64,10 @@
 
   function postExample(iframe, id, ex) {
     try {
-      iframe.contentWindow.postMessage({ type: 'calc-hub:example', widget: id, example: ex }, '*');
-    } catch (e) { /* 교차 오리진이어도 postMessage 는 동작합니다 */ }
+      var origin = new URL(iframe.getAttribute('src'), window.location.href).origin;
+      if (ALLOWED_ORIGINS.indexOf(origin) === -1) return;
+      iframe.contentWindow.postMessage({ type: 'calc-hub:example', widget: id, example: ex }, origin);
+    } catch (e) { /* 예시 전달 실패는 무시 — 위젯은 기본값으로 동작합니다 */ }
   }
 
   function sendExample(panel) {
