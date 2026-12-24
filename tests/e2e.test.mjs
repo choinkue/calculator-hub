@@ -815,6 +815,62 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
 }
 
 /* ------------------------------------------------------------------ */
+console.log('\n[postMessage origin 검증]');
+await test('위젯: 다른 origin 의 예시 요청은 무시하고, 같은 origin 의 요청만 적용', async () => {
+  const { context, newPage, errors } = await newCtx();
+  const page = await newPage();
+  await page.goto(`${BASE}/assets/tools/salary/widget.html`);
+  const send = (origin) => page.evaluate((o) => {
+    window.dispatchEvent(new MessageEvent('message', { origin: o ?? window.location.origin, data: { type: 'calc-hub:example', widget: 'salary', example: 'salary-5000' } }));
+    return document.querySelector('#amount').value;
+  }, origin);
+  assert.equal(await send('https://evil.example'), '4000');
+  assert.equal(await send('null'), '4000');
+  assert.equal(await send(null), '5000');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+await test('허브: 완료 알림은 iframe 이 보냈어도 origin 이 다르면 무시', async () => {
+  const { context, newPage, errors } = await newCtx();
+  await context.addInitScript(() => {
+    if (window !== window.top) return;
+    window.__done = 0;
+    let api;
+    Object.defineProperty(window, 'CALC_HUB_ANALYTICS', { configurable: true, get: () => api, set: (v) => { api = v; v.instance.on((p) => { if (p.name === 'calculator_complete') window.__done++; }); } });
+  });
+  const page = await newPage();
+  await page.goto(`${BASE}/salary/`);
+  await page.locator('iframe.frame').contentFrame().locator('.tw').waitFor();
+  const send = (origin) => page.evaluate((o) => {
+    window.dispatchEvent(new MessageEvent('message', { origin: o ?? window.location.origin, source: document.querySelector('iframe.frame').contentWindow, data: { type: 'calc-hub:complete', widget: 'salary' } }));
+    return window.__done;
+  }, origin);
+  assert.equal(await send('https://evil.example'), 0);
+  assert.equal(await send(null), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+await test('실제 다른 origin 부모: 예시 요청은 무시되고 높이 메시지는 전달되지 않음', async () => {
+  const { context, newPage } = await newCtx();
+  const page = await newPage();
+  await page.goto(`http://localhost:${port}/404.html`);
+  await page.evaluate((src) => new Promise((ok) => {
+    window.__got = [];
+    window.addEventListener('message', (e) => window.__got.push(e.data));
+    const f = document.createElement('iframe');
+    f.onload = ok;
+    f.src = src;
+    document.body.appendChild(f);
+  }), `${BASE}/assets/tools/salary/widget.html`);
+  const frame = page.frames()[1];
+  await frame.locator('#amount').waitFor();
+  await page.evaluate(() => document.querySelector('iframe').contentWindow.postMessage({ type: 'calc-hub:example', widget: 'salary', example: 'salary-5000' }, '*'));
+  await page.waitForTimeout(300);
+  assert.equal(await frame.locator('#amount').inputValue(), '4000');
+  assert.deepEqual(await page.evaluate(() => window.__got), []);
+  await context.close();
+});
+
 console.log('\n[생활 예시 칩 · 입력값 기억하기(재방문)]');
 {
   const { context, newPage, errors } = await newCtx({ width: 390, height: 844 });

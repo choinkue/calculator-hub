@@ -3,7 +3,7 @@
  * 정적 산출물 검증 (브라우저 불필요) — dist/ 의 SEO·GEO·정책·4060 개편 요건을 점검합니다.
  * 실행: npm run build && npm run test:static
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -283,6 +283,25 @@ test('각 패널에 금융 면책(role=note), CTA(투자탐험가 링크), FAQ, 
     assert.ok(panel.includes(c.plain.replace(/&/g, '&amp;')), `${c.id} 쉬운 설명`);
     assert.ok(!panel.includes('119'), `${c.id} 응급 안내 없음(의료 아님)`);
   }
+});
+
+console.log('\n[referrer · postMessage 출처]');
+test('dist 의 모든 HTML(허브·계산기·안내·404·위젯)에 referrer 메타가 1개씩', () => {
+  const htmls = readdirSync(DIST, { recursive: true }).map(String).filter((f) => f.endsWith('.html'));
+  assert.ok(htmls.length >= pages.length + REMOVED.length + 1 + LOCAL.length, `HTML ${htmls.length}개`);
+  for (const f of htmls) {
+    // 검색엔진 소유 확인 파일처럼 <head> 가 없는 파일은 제외
+    const html = read(f);
+    if (!html.includes('<head>')) continue;
+    assert.equal((html.match(/<meta name="referrer" content="strict-origin-when-cross-origin">/g) || []).length, 1, f);
+  }
+});
+test('postMessage 는 targetOrigin 에 * 를 쓰지 않고, 수신부는 origin 을 검사', () => {
+  const src = (p) => readFileSync(join(ROOT, p), 'utf8');
+  for (const f of ['assets/js/app.js', 'assets/tools/lib/complete.js', 'assets/tools/lib/frame-height.js', 'assets/tools/lib/friendly.js']) {
+    assert.doesNotMatch(src(f), /['"]\*['"]/, f);
+  }
+  for (const f of ['assets/js/app.js', 'assets/tools/lib/friendly.js']) assert.match(src(f), /\be\.origin\b/, f);
 });
 
 console.log('\n[분석 · CSP · 추천]');

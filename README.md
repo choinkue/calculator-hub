@@ -30,7 +30,7 @@
 - 연봉 계산기의 2027년 요율·한도는 `assets/tools/lib/salary.js` 의 `RATES_2027` 한 곳에만 있습니다. 갱신 시 이 상수와 `data/calculators.json`(`salary`의 `asOf`·`formula`·`faq`)을 함께 고치세요.
 
 - 증여세 계산기의 공제 한도·세율은 `assets/tools/lib/gift-tax.js` 의 `GIFT_TAX` 에 있습니다(2026-12-23 확인). 세대생략 할증과 기납부세액공제는 계산하지 않고 화면에 안내만 합니다.
-- 기초연금·전세대출·증여세 위젯은 블로그 등 다른 오리진에 임베드할 때를 위해 `{ type: '<id>-widget:height', height }` 를 postMessage 로 보냅니다.
+- 자체 위젯은 `{ type: '<id>-widget:height', height }` 를 같은 오리진 부모에게만 postMessage 로 보냅니다. 블로그 등 다른 오리진에 임베드하면 높이 자동 조정과 완료 알림이 전달되지 않습니다.
 
 ### 확정 후 갱신할 값 (2026-12-22 확인)
 
