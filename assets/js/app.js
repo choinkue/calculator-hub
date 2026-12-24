@@ -38,7 +38,7 @@
     if (f && e.source === f.contentWindow) track('calculator_complete', { calculator: d.widget });
   });
   document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('.foot-cross-card')) track('partner_click');
+    if (e.target.closest && e.target.closest('.foot-cross-card, [data-partner]')) track('partner_click');
   });
 
   function widgetUrl(panel) {

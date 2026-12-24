@@ -61,14 +61,10 @@ const REMOVED_PAGES = ['health-checkup', 'medical-cost', 'hira-price', 'text-cou
 
 // 첫 화면 생활 예시 칩 — 누르면 계산기 패널을 열고 iframe 위젯에 예시 값을 postMessage 로 채웁니다.
 const QUICK_EXAMPLES = [
-  { calc: 'salary', ex: 'salary-5000', label: '연봉 5,000만 원 직장인' },
-  { calc: 'gold-tax', ex: 'gold-1000', label: '금 1,000만 원 투자' },
-  { calc: 'basic-pension', ex: 'pension-couple', label: '은퇴 후 기초연금 부부' },
-  { calc: 'tax-saver', ex: 'tax-900', label: '연금저축 900만 원 꽉 채우기' },
-  { calc: 'us-stock-tax', ex: 'us-1500', label: '해외주식 1,500만 원 수익' },
-  { calc: 'loan', ex: 'loan-1eok', label: '1억 원 30년 주택담보대출' },
-  { calc: 'jeonse-loan', ex: 'jeonse-3eok', label: '전세보증금 3억 원' },
-  { calc: 'gift-tax', ex: 'gift-wedding', label: '결혼 자녀에게 1억 5,000만 원 증여' }
+  { calc: 'gift-tax', ex: 'gift-wedding', label: '결혼 자녀 증여' },
+  { calc: 'basic-pension', ex: 'pension-couple', label: '부부 기초연금' },
+  { calc: 'salary', ex: 'salary-5000', label: '연봉 5,000만' },
+  { calc: 'loan', ex: 'loan-1eok', label: '1억 주택대출' }
 ];
 
 // 계산기별 맞춤 아이콘(32×32 선 그림). 키는 data/calculators.json 의 icon 값입니다.
@@ -111,11 +107,11 @@ const PREVIEWS = (() => {
     'tax-saver': { time: '약 1분', value: '최대 148.5만원', cond: '900만원 납입·총급여 5,500만원 이하의 세액공제' },
     'us-stock-tax': { time: '약 1분', value: '250만원 공제 후 22%', cond: '해외주식 양도차익에서 손실·경비를 뺀 금액' },
     'gold-tax': { time: '약 1분', value: '비과세 vs 15.4%', cond: 'KRX 금현물 매매차익 vs 금 ETF(일반 계좌)' },
-    'gift-tax': { time: '약 30초', value: `성인 자녀 5,000만 원 → ${won(gift.tax)}`, cond: '지난 10년 증여가 없는 경우의 예상 증여세' },
-    salary: { time: '약 30초', value: `월 ${won(sal.net)}`, cond: '연봉 4,000만원·1인 가구 실수령(추정)' },
+    'gift-tax': { time: '약 30초', value: `성인 자녀에게 5,000만 원 → 세금 ${won(gift.tax)}`, cond: '지난 10년 증여가 없을 때' },
+    salary: { time: '약 30초', value: `연봉 4,000만원 → 월 ${won(sal.net)}`, cond: '1인 가구 실수령(추정)' },
     loan: { time: '약 30초', value: `월 ${won(equal.first)}`, cond: '1억원·연 4.5%·30년 원리금균등 첫 달' },
-    'basic-pension': { time: '약 20초', value: `월 최대 ${won(pen.pay)}`, cond: '단독가구·소득인정액 100만원, 개정안(본회의 의결 전)' },
-    'jeonse-loan': { time: '약 20초', value: `대출 ${manwon(jeonse.loan)}`, cond: '보증금 3억원·수도권 1주택자 참고 최대' }
+    'basic-pension': { time: '약 20초', value: `혼자 사는 어르신 → 월 최대 ${won(pen.pay)}`, cond: '소득인정액 100만원 · 2027년 개정안(의결 전)' },
+    'jeonse-loan': { time: '약 20초', value: `보증금 3억 → 대출 ${manwon(jeonse.loan)}`, cond: '수도권 1주택자 참고 최대' }
   };
 })();
 
@@ -293,7 +289,7 @@ function renderHeader(mode) {
 </header>`;
 }
 
-// 투자탐험가 실측 DB — 홈 푸터에만 싣는 본문 링크(dofollow). 앵커는 각 글의 <title> 그대로.
+// 행정머니 실측 DB — 홈 푸터에만 싣는 본문 링크(dofollow). 앵커는 각 글의 <title> 그대로.
 function renderResearch() {
   return `
     <p class="foot-note"><strong>${esc(site.research.label)}</strong></p>
@@ -382,7 +378,7 @@ const HUB_FAQ = [
     a: `세금·절세 ${catCount('tax')}종(${titlesOf('tax')}), 월급·연금·대출 ${catCount('money')}종(${titlesOf('money')})이 있습니다.`
   },
   {
-    q: '계산기와 투자탐험가 블로그는 어떤 관계인가요?',
+    q: '계산기와 행정머니 블로그는 어떤 관계인가요?',
     a: `각 계산기는 ${site.blogs.invest.name}(투자·절세 블로그)의 심층 글과 연결됩니다. 허브는 숫자를 바로 계산하는 도구, 블로그는 왜 그런 기준인지 풀어 쓴 해설을 담당합니다.`
   }
 ];
@@ -446,16 +442,46 @@ ${extra}
 /* ---------- 허브(index.html) ---------- */
 
 function renderHub() {
+  const featuredIds = site.featured.map((f) => f.id);
+  const rest = calcs.filter((c) => !featuredIds.includes(c.id));
+  const restCount = (id) => rest.filter((c) => c.category === id).length;
+  const example = (value, note) =>
+    `<span class="card-preview"><span class="pv-k">결과 예시</span><b class="pv-v">${esc(value)}</b><span class="pv-c">${esc(note)}</span></span>`;
+  const forWho = (text) => `<span class="card-for"><b>누가</b> ${esc(text)}</span>`;
+  const foot = (time, go) =>
+    `<span class="card-foot"><span class="card-time">${svg(UI_ICONS.clock)}${esc(time)}</span><span class="card-go">${go} ${svg(UI_ICONS.arrow)}</span></span>`;
+
   const card = (c) => `      <li data-cat="${c.category}">
         <a class="card card-${c.category}" href="${c.id}/" data-route="#${c.id}" data-card="${c.id}">
           <span class="card-top"><span class="card-ico">${icon(c.icon)}</span><span class="card-head"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span><strong class="card-title">${esc(c.title)}</strong></span></span>
-          <span class="card-desc">${esc(c.short)}</span>
-          <span class="card-preview"><span class="pv-k">결과 미리보기</span><b class="pv-v">${esc(PREVIEWS[c.id].value)}</b><span class="pv-c">${esc(PREVIEWS[c.id].cond)}</span></span>
-          <span class="card-for"><b>이런 분께 추천해요</b> ${esc(c.forWho)}</span>
-          <span class="card-foot"><span class="card-time">${svg(UI_ICONS.clock)}입력 ${esc(PREVIEWS[c.id].time)}</span><span class="card-go">바로 계산하기 ${svg(UI_ICONS.arrow)}</span></span>
+          ${forWho(c.forWho)}
+          ${example(PREVIEWS[c.id].value, PREVIEWS[c.id].cond)}
+          ${foot(`입력 ${PREVIEWS[c.id].time}`, '바로 계산하기')}
         </a>
         ${renderNext(c, 'hub', 'card-next')}
       </li>`;
+
+  const featuredCard = (f, i) => {
+    const c = byId[f.id];
+    const attrs = c
+      ? `href="${c.id}/" data-route="#${c.id}" data-card="${c.id}"`
+      : `href="${esc(site.partner.url)}" target="_blank" rel="noopener noreferrer" data-partner`;
+    return `      <li${c ? ` data-cat="${c.category}"` : ''}>
+        <a class="card card-feat${c ? ` card-${c.category}` : ''}" ${attrs}>
+          <span class="card-top"><span class="card-ico">${icon(c ? c.icon : 'pension')}</span><span class="card-head"><span class="feat-no">대표 ${i + 1}</span><strong class="card-title">${esc(f.title)}</strong></span></span>
+          ${forWho(c ? c.forWho : f.forWho)}
+          ${example(c ? PREVIEWS[c.id].value : f.example, c ? PREVIEWS[c.id].cond : f.note)}
+          ${foot(f.time, c ? '바로 계산하기' : '새 창에서 계산')}
+        </a>${c ? `\n        ${renderNext(c, 'hub', 'card-next')}` : ''}
+      </li>`;
+  };
+
+  const popularItem = (id, i) => {
+    const no = `<span class="popular-no" aria-hidden="true">${i + 1}</span>`;
+    if (id !== 'partner') return `        <li><a class="popular-item" href="${id}/" data-route="#${id}">${no}${esc(byId[id].title)}</a></li>`;
+    const f = site.featured.find((x) => x.id === 'partner');
+    return `        <li><a class="popular-item" href="${esc(site.partner.url)}" target="_blank" rel="noopener noreferrer" data-partner>${no}${esc(f.title)} ↗</a></li>`;
+  };
 
   const sections = site.categories
     .map(
@@ -465,7 +491,7 @@ function renderHub() {
         <p>${esc(cat.desc)}</p>
       </div>
       <ul class="grid" data-grid="${cat.id}">
-${calcs.filter((c) => c.category === cat.id).map(card).join('\n')}
+${rest.filter((c) => c.category === cat.id).map(card).join('\n')}
       </ul>
     </section>`
     )
@@ -526,7 +552,7 @@ ${renderHeader('hub')}
   <section id="home-view" class="view" aria-labelledby="h1">
     <div class="hero-grid">
       <div class="hero">
-        <p class="eyebrow">${esc(site.blogs.invest.name)} 공식 계산기</p>
+        <p class="eyebrow">${esc(site.blogs.invest.name)} 무료 생활 계산기</p>
         <h1 id="h1">${esc(site.tagline)}</h1>
         <p class="lead hero-lead">${esc(site.lead)}</p>
         <ul class="trust">
@@ -542,9 +568,16 @@ ${site.trust.map((t) => `          <li>${esc(t)}</li>`).join('\n')}
         <ul class="qs-chips">
 ${QUICK_EXAMPLES.map((e) => `          <li><a class="qs-chip" href="${e.calc}/" data-route="#${e.calc}" data-example="${e.ex}">${icon(byId[e.calc].icon)}<span>${esc(e.label)}</span>${svg(UI_ICONS.arrow, 'ico go')}</a></li>`).join('\n')}
         </ul>
-        <p class="qs-note">편집자가 고른 예시입니다. 연금저축·해외주식·금 계산기는 열린 화면에서 숫자를 직접 넣어 주세요.</p>
+        <p class="qs-note">편집자가 고른 예시예요. 열린 화면에서 숫자를 바꿀 수 있어요.</p>
       </section>
     </div>
+
+    <section class="featured" id="featured" aria-labelledby="featured-h">
+      <h2 id="featured-h">대표 계산기 ${site.featured.length}가지</h2>
+      <ul class="feat-grid">
+${site.featured.map(featuredCard).join('\n')}
+      </ul>
+    </section>
 
     <section class="recent" id="recent" aria-labelledby="recent-h" hidden>
       <div class="recent-head"><h2 id="recent-h">최근 사용한 계산기</h2><button type="button" class="recent-clear" id="recent-clear">기록 지우기</button></div>
@@ -555,13 +588,14 @@ ${QUICK_EXAMPLES.map((e) => `          <li><a class="qs-chip" href="${e.calc}/" 
       <h2 id="popular-h">많이 찾는 순서</h2>
       <p class="popular-note">편집자가 정한 순서예요(이용 통계가 아닙니다).</p>
       <ol class="popular-list">
-${site.popular.map((id, i) => `        <li><a class="popular-item" href="${id}/" data-route="#${id}"><span class="popular-no" aria-hidden="true">${i + 1}</span>${esc(byId[id].title)}</a></li>`).join('\n')}
+${site.popular.map(popularItem).join('\n')}
       </ol>
     </section>
 
+    <h2 class="rest-h">그 밖의 계산기 ${rest.length}종</h2>
     <div class="filter js-only" role="group" aria-label="계산기 분류">
-      <button type="button" data-filter="all" aria-pressed="true">전체<em>${calcs.length}</em></button>
-${site.categories.map((cat) => `      <button type="button" data-filter="${cat.id}" aria-pressed="false">${esc(cat.label)}<em>${catCount(cat.id)}</em></button>`).join('\n')}
+      <button type="button" data-filter="all" aria-pressed="true">전체<em>${rest.length}</em></button>
+${site.categories.map((cat) => `      <button type="button" data-filter="${cat.id}" aria-pressed="false">${esc(cat.label)}<em>${restCount(cat.id)}</em></button>`).join('\n')}
     </div>
 
 ${sections}
@@ -590,7 +624,7 @@ ${site.steps
     </section>
 
     <section class="block blogs" aria-labelledby="blogs-h">
-      <h2 id="blogs-h">계산기 뒤의 깊은 이야기, 투자탐험가에서</h2>
+      <h2 id="blogs-h">계산기 뒤의 깊은 이야기, 행정머니에서</h2>
       <ul class="blog-cards">
         <li><a class="blog-card" href="${esc(site.blogs.invest.url)}" target="_blank" rel="noopener"><strong>${esc(site.blogs.invest.name)}</strong><span>${esc(site.blogs.invest.tagline)}</span><em>invest-join.tistory.com →</em></a></li>
       </ul>

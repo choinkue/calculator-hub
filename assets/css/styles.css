@@ -164,6 +164,46 @@ main { padding-top: 16px; padding-bottom: 48px; }
 .tag-tax { background: #e7edf6; color: var(--navy); }
 .tag-money { background: var(--accent-bg); color: #8f2f06; }
 
+/* ---------- 대표 계산기 3종 — 네이비 면 위의 큰 카드로 나머지와 구분 ---------- */
+.featured { margin-bottom: 32px; padding: 14px 10px; background: var(--navy); border-top: 6px solid var(--accent-bright); border-radius: var(--r-l); }
+.featured h2 { color: #fff; font-size: 1.45rem; font-weight: 900; margin: 0 4px 10px; }
+.feat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.feat-grid > li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feat-grid .card-feat { flex: 1; height: auto; gap: 10px; padding: 14px 12px 12px; border: 2px solid #fff; border-top: 6px solid var(--accent); }
+.feat-grid .card-ico { width: 52px; height: 52px; background: var(--accent); color: #fff; }
+.feat-grid .card-title { font-size: 1.5rem; font-weight: 900; }
+.feat-grid .card-preview { background: var(--accent-bg); padding: 8px 12px; }
+.feat-grid .pv-v { font-size: 1.45rem; }
+.feat-grid .next-title { color: var(--on-navy-2); }
+.feat-no { font-size: .85rem; font-weight: 900; color: var(--accent); line-height: 1.4; }
+.rest-h { font-size: 1.35rem; font-weight: 900; margin-bottom: 12px; }
+
+/* 좁은 화면: 첫 대표 카드가 첫 화면에 들어오도록 히어로·빠른 예시를 촘촘하게 */
+@media (max-width: 639px) {
+  main { padding-top: 8px; }
+  .hero-grid { gap: 8px; margin-bottom: 10px; }
+  .hero { padding-top: 0; }
+  .hero .eyebrow { margin-bottom: 2px; }
+  .hero h1 { font-size: 1.9rem; margin-bottom: .4rem; }
+  .hero-lead { font-size: 1rem; line-height: 1.5; margin-bottom: .5rem; }
+  .trust { display: grid; grid-template-columns: 1fr 1.2fr 1.3fr; gap: 4px; }
+  .trust li { justify-content: center; padding: 2px 4px; font-size: .82rem; line-height: 1.25; text-align: center; }
+  .trust li::before { display: none; }
+  .quick-start { padding: 10px; }
+  .qs-head h2 { font-size: 1.1rem; margin-bottom: 8px; }
+  .qs-q, .qs-note { display: none; }
+  .qs-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qs-chip { min-height: 48px; height: 100%; gap: 8px; padding: 4px 8px; font-size: .95rem; }
+  .qs-chip .go { display: none; }
+  .qs-chip .ico { width: 22px; height: 22px; }
+  .featured h2 { font-size: 1.15rem; margin-bottom: 6px; }
+  .feat-grid .card-feat { gap: 6px; padding-top: 10px; }
+  .feat-grid .card-top { align-items: center; gap: 10px; }
+  .feat-grid .card-ico { width: 44px; height: 44px; }
+  .feat-grid .card-ico .ico { width: 28px; height: 28px; }
+  .feat-grid .card-title { font-size: 1.32rem; }
+}
+
 /* ---------- 사용 3단계 ---------- */
 .steps { display: grid; grid-template-columns: 1fr; margin: 0 0 8px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-l); }
 .steps li { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 16px; border-top: 1px solid var(--line); }
@@ -248,7 +288,7 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
 .share-msg:empty { display: none; }
 .home-share { margin: 16px 0 0; }
 
-/* CTA(투자탐험가 내부 링크) */
+/* CTA(행정머니 내부 링크) */
 .cta { border-top: 4px solid var(--accent); }
 .cta h3 { font-size: 1.2rem; border: 0; padding: 0; }
 .cta .btn { width: 100%; }
@@ -322,6 +362,7 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
   .steps li { border-top: 0; border-left: 1px solid var(--line); }
   .steps li:first-child { border-left: 0; }
   .std-grid { grid-template-columns: repeat(3, 1fr); }
+  .featured { padding: 22px 20px; }
   .rel-list { grid-template-columns: repeat(2, 1fr); }
   .cta .btn { width: auto; }
   .block { padding: 24px; }
@@ -330,6 +371,7 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
 
 @media (min-width: 960px) {
   main { padding-top: 28px; }
+  .feat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hero-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; align-items: center; margin-bottom: 36px; }
   .hero h1 { font-size: 2.9rem; }
   .card { padding: 24px 22px 18px; }
@@ -351,6 +393,8 @@ html[data-read="xl"] body { font-size: 23px; line-height: 1.8; }
 html[data-read="xl"] :focus-visible { outline-width: 4px; }
 html[data-read="xl"] :is(.card, .block, .steps, .recent, .switcher, .frame-wrap, .rel-card, .recent-item, .popular, .popular-item, .about-more, .trust li, .card-preview, .filter button, .share-box) { border-color: #000; }
 html[data-read="xl"] :is(.card, .rel-card, .filter button, .recent-item, .popular-item) { border-width: 2px; }
+html[data-read="xl"] .feat-grid .card-feat { border-top-width: 6px; }
+html[data-read="large"] .qs-chips, html[data-read="xl"] .qs-chips { grid-template-columns: minmax(0, 1fr); }
 html[data-read="xl"] :is(.next-steps, .card-next) ul { grid-template-columns: 1fr; }
 html[data-read="xl"] :is(.card-money .card-ico, .tag) { border: 2px solid currentColor; }
 html[data-read="large"] :is(.btn, .switcher a, .links a, .open-new, .top-links a, .brand, .acc summary),
