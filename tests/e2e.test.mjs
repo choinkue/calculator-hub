@@ -62,31 +62,31 @@ async function test(name, fn) {
 const visible = (page, sel) => page.locator(sel).first().isVisible();
 
 /* ------------------------------------------------------------------ */
-console.log('\n[허브 홈 — 첫 화면 정체성·7종 카드]');
+console.log('\n[허브 홈 — 첫 화면 정체성·8종 카드]');
 {
   const { context, newPage, errors } = await newCtx({ width: 1440, height: 900 });
   const page = await newPage();
   await page.goto(`${BASE}/`);
 
-  await test('홈: h1·부제·3단계 안내·신뢰 배지·카드 7개, 계산기 뷰는 숨김, 카테고리 탭 없음', async () => {
+  await test('홈: h1·부제·3단계 안내·신뢰 배지·카드 8개, 계산기 뷰는 숨김, 카테고리 탭 없음', async () => {
     assert.equal((await page.locator('h1').innerText()).trim(), '투자·세금·노후자금 실수령액 계산기');
     assert.match(await page.locator('.hero-lead').innerText(), /숫자만 넣으면 바로 계산됩니다/);
     assert.deepEqual((await page.locator('.steps strong').allInnerTexts()).map((s) => s.trim()), ['계산기 고르기', '숫자 입력', '결과 바로 확인']);
     const trust = (await page.locator('.trust li').allInnerTexts()).map((s) => s.trim());
     assert.deepEqual(trust, ['회원가입 없음', '내 브라우저에만 저장', '2026·2027년 기준 표시']);
-    assert.equal(await page.locator('[data-card]').count(), 7);
-    assert.equal(await page.locator('[data-card]:visible').count(), 7);
+    assert.equal(await page.locator('[data-card]').count(), 8);
+    assert.equal(await page.locator('[data-card]:visible').count(), 8);
     assert.equal(await page.locator('[role=tab]').count(), 0);
     assert.equal(await visible(page, '#calc-view'), false);
   });
 
-  await test('카드 목록 = 세금·절세 3종(tax-saver·us-stock-tax·gold-tax) + 월급·연금·대출 4종, 각 카드에 추천 대상 1줄', async () => {
-    assert.deepEqual(await page.locator('[data-grid=tax] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['tax-saver', 'us-stock-tax', 'gold-tax']);
+  await test('카드 목록 = 세금·절세 4종(tax-saver·us-stock-tax·gold-tax·gift-tax) + 월급·연금·대출 4종, 각 카드에 추천 대상 1줄', async () => {
+    assert.deepEqual(await page.locator('[data-grid=tax] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['tax-saver', 'us-stock-tax', 'gold-tax', 'gift-tax']);
     assert.deepEqual(await page.locator('[data-grid=money] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['salary', 'loan', 'basic-pension', 'jeonse-loan']);
     const fors = await page.locator('.card-for').allInnerTexts();
-    assert.equal(fors.length, 7);
+    assert.equal(fors.length, 8);
     for (const t of fors) assert.match(t, /이런 분께 추천해요/);
-    assert.equal(await page.locator('.card .tag-soon').count(), 0, '준비 중 배지 없음(7종 모두 사용 가능)');
+    assert.equal(await page.locator('.card .tag-soon').count(), 0, '준비 중 배지 없음(8종 모두 사용 가능)');
   });
 
   await test('홈: 블로그 카드는 투자탐험가 하나, 허브 FAQ 4개, 기준 안내·금융 면책 노출', async () => {
@@ -105,7 +105,7 @@ console.log('\n[허브 홈 — 첫 화면 정체성·7종 카드]');
 }
 
 /* ------------------------------------------------------------------ */
-console.log('\n[해시 라우팅 · iframe 뷰어 — 7종]');
+console.log('\n[해시 라우팅 · iframe 뷰어 — 8종]');
 for (const c of calcs) {
   await test(`#${c.id}: 해당 패널만 표시 + 제목 + 스위처 + iframe 뷰어`, async () => {
     const { context, newPage, errors } = await newCtx();
@@ -318,7 +318,7 @@ console.log('\n[iframe 높이 자동 맞춤]');
 }
 
 /* ------------------------------------------------------------------ */
-console.log('\n[독립 계산기 페이지 (SEO 랜딩) — 7종]');
+console.log('\n[독립 계산기 페이지 (SEO 랜딩) — 8종]');
 {
   const { context, newPage, errors } = await newCtx();
   const page = await newPage();
@@ -373,10 +373,10 @@ console.log('\n[JavaScript 비활성 (크롤러·접근성 폴백)]');
 {
   const { context, newPage } = await newCtx({ js: false });
   const page = await newPage();
-  await test('JS 없이도 홈 콘텐츠·카드 7개·FAQ 가 보이고 카드는 실제 페이지로 이동', async () => {
+  await test('JS 없이도 홈 콘텐츠·카드 8개·FAQ 가 보이고 카드는 실제 페이지로 이동', async () => {
     await page.goto(`${BASE}/`);
     assert.equal(await page.locator('h1').isVisible(), true);
-    assert.equal(await page.locator('[data-card]:visible').count(), 7);
+    assert.equal(await page.locator('[data-card]:visible').count(), 8);
     assert.equal(await page.locator('#home-view .faq details:visible').count(), 4);
     await page.click('[data-card=loan]');
     await page.waitForURL(`${BASE}/loan/`);
@@ -433,7 +433,7 @@ console.log('\n[4060 눈높이 — 큰 글씨·큰 터치 영역]');
       assert.ok(h >= 48, `${sel} 높이 ${h}`);
     }
     assert.match(await fr2.locator('#loan-line').innerText(), /506,685원.*82,406,484원/);
-    assert.equal(await page.locator('.switcher a').count(), 8);
+    assert.equal(await page.locator('.switcher a').count(), 9);
     assert.equal(await page.locator('.switcher a').first().evaluate((e) => Math.round(e.getBoundingClientRect().height)) >= 48, true);
   });
   await context.close();
@@ -442,7 +442,7 @@ console.log('\n[4060 눈높이 — 큰 글씨·큰 터치 영역]');
 /* ------------------------------------------------------------------ */
 console.log('\n[반응형 — 320 / 390 / 768 / 1440 (가로 스크롤 0)]');
 for (const width of [320, 390, 768, 1440]) {
-  await test(`${width}px: 홈·계산기 7종 모두 가로 스크롤 없음, 뷰포트 이탈 요소 없음`, async () => {
+  await test(`${width}px: 홈·계산기 8종 모두 가로 스크롤 없음, 뷰포트 이탈 요소 없음`, async () => {
     const { context, newPage } = await newCtx({ width, height: 900 });
     const page = await newPage();
     for (const hash of ['', ...IDS.map((i) => `#${i}`)]) {
@@ -469,7 +469,7 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  await test(`${width}px: 독립 페이지 7종 하단 “함께 쓰면 좋은 계산기” 4개, 가로 넘침 없음, 클릭 이동`, async () => {
+  await test(`${width}px: 독립 페이지 8종 하단 “함께 쓰면 좋은 계산기” 4개, 가로 넘침 없음, 클릭 이동`, async () => {
     const { context, newPage } = await newCtx({ width, height: 900 });
     const page = await newPage();
     for (const c of calcs) {
@@ -628,8 +628,8 @@ console.log('\n[자체 위젯: 대출 이자·월 상환액]');
 }
 
 /* ------------------------------------------------------------------ */
-console.log('\n[모바일 320px — 자체 위젯 2종·허브·독립 페이지]');
-for (const id of ['salary', 'loan', 'basic-pension', 'jeonse-loan']) {
+console.log('\n[모바일 320px — 자체 위젯·허브·독립 페이지]');
+for (const id of ['salary', 'loan', 'basic-pension', 'jeonse-loan', 'gift-tax']) {
   await test(`${id}: 320px 위젯 단독·허브 iframe·독립 페이지 모두 가로 스크롤 없음, 터치 타깃 ≥ 48px`, async () => {
     const { context, newPage } = await newCtx({ width: 320, height: 800 });
     const page = await newPage();
@@ -707,7 +707,11 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.check('input[value=other]');
     assert.equal(await page.locator('#o-g').innerText(), '1억 2,800만원');
     await check('jeonse-loan');
-    for (const id of ['basic-pension', 'jeonse-loan']) {
+    await page.goto(`${BASE}/assets/tools/gift-tax/widget.html`);
+    await check('gift-tax');
+    await page.fill('#prior', '60000');
+    await check('gift-tax');
+    for (const id of ['basic-pension', 'jeonse-loan', 'gift-tax']) {
       // 다른 오리진 블로그 임베드처럼 부모가 message 를 받는지 확인
       await page.goto(`${BASE}/`);
       const msg = await page.evaluate((src) => new Promise((ok) => {
@@ -730,6 +734,84 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     assert.deepEqual(errors, []);
     await context.close();
   });
+}
+
+/* ------------------------------------------------------------------ */
+console.log('\n[자체 위젯: 가족 간 증여세]');
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  const { context, newPage, errors } = await newCtx({ width, height });
+  const page = await newPage();
+  let fr;
+  const t = async (sel) => (await fr.locator(sel).innerText()).replace(/\s+/g, ' ').trim();
+  const noScroll = async () => {
+    for (const target of [page, fr]) {
+      const m = await target.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      assert.ok(m.sw <= m.cw, `가로 스크롤 ${m.sw} > ${m.cw}`);
+    }
+  };
+  await test(`${width}px /gift-tax/: 독립 페이지·위젯 로드, 성인 자녀 5,000만 → 0원`, async () => {
+    await page.goto(`${BASE}/gift-tax/`);
+    assert.equal((await page.locator('h1').innerText()).trim(), '2026·2027 가족 간 증여세 간편 계산기');
+    fr = await (await page.locator('iframe.frame').elementHandle()).contentFrame();
+    await fr.waitForSelector('.tw');
+    assert.match(await fr.locator('#gift-date').inputValue(), /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(await t('#o-tax'), '0원');
+    assert.equal(await fr.locator('#zero').isVisible(), true);
+    assert.match(await t('#line'), /증여세 0원/);
+    assert.equal(await t('#o-limit'), '5,000만원');
+    await noScroll();
+  });
+  await test(`${width}px 증여세: 기증여 5,000만 + 5,000만 → 5,000,000원, 신고세액공제 토글 → 4,850,000원`, async () => {
+    await fr.fill('#prior', '5000');
+    assert.equal(await t('#o-tax'), '5,000,000원');
+    assert.equal(await t('#o-base'), '5,000만원');
+    assert.equal(await t('#o-rate'), '10%');
+    assert.match(await t('#credit-note'), /3%\(150,000원\)를 공제해 4,850,000원/);
+    await fr.check('#credit');
+    assert.equal(await t('#o-tax'), '4,850,000원');
+    await noScroll();
+    await fr.uncheck('#credit');
+    assert.equal(await t('#o-tax'), '5,000,000원');
+  });
+  await test(`${width}px 증여세: 혼인·출산 1억 5,000만 → 0원, 증여일 변경 → 마감일 2027-03-31`, async () => {
+    await fr.fill('#prior', '0');
+    await fr.fill('#amount', '15000');
+    await fr.check('#marriage');
+    assert.equal(await t('#o-tax'), '0원');
+    assert.equal(await t('#o-limit'), '1억 5,000만원');
+    assert.equal(await t('#o-remain'), '0원');
+    await fr.fill('#gift-date', '2026-12-15');
+    assert.equal(await t('#o-deadline'), '2027-03-31 (수)');
+  });
+  await test(`${width}px 증여세: 자녀가 아니면 혼인·출산 체크 비활성, 잘못된 입력은 오류 + 결과 숨김`, async () => {
+    await fr.check('input[name=relation][value=spouse]');
+    assert.equal(await fr.locator('#marriage').isDisabled(), true);
+    assert.equal(await fr.locator('#marriage').isChecked(), false);
+    assert.match(await t('#marriage-why'), /자녀가 .*때만/);
+    await fr.check('input[name=relation][value=minor-child]');
+    assert.equal(await fr.locator('#marriage').isDisabled(), false);
+    for (const [sel, value, msg] of [['#amount', '0', /증여 금액/], ['#prior', '-1', /0 이상/], ['#gift-date', '', /증여일/]]) {
+      const before = await fr.locator(sel).inputValue();
+      await fr.fill(sel, value);
+      assert.match(await t('#err'), msg);
+      assert.equal(await fr.locator('#res').isVisible(), false);
+      await fr.fill(sel, before);
+      assert.equal(await fr.locator('#res').isVisible(), true);
+    }
+  });
+  await test(`${width}px 증여세: 공유 버튼, 가로 스크롤 없음, 콘솔 오류 0`, async () => {
+    await page.evaluate(() => {
+      window.__shared = null;
+      Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.__shared = d; return Promise.resolve(); } });
+    });
+    await page.click('.panel-share [data-share]');
+    await page.waitForFunction(() => window.__shared !== null);
+    assert.equal(await page.evaluate(() => window.__shared.url), 'https://choinkue.github.io/calculator-hub/gift-tax/');
+    await noScroll();
+    await page.screenshot({ path: join(SHOTS, `${width}-gift-tax.png`), fullPage: true });
+    assert.deepEqual(errors, []);
+  });
+  await context.close();
 }
 
 /* ------------------------------------------------------------------ */
@@ -878,5 +960,5 @@ const PARTNER = 'https://choinkue.github.io/retire-sim-2027/';
 /* ------------------------------------------------------------------ */
 await browser.close();
 server.close();
-console.log(`\nE2E: ${passed} 통과, ${failures.length} 실패  (대상: 계산기 7종 — 외부 위젯 3 + 자체 위젯 4)`);
+console.log(`\nE2E: ${passed} 통과, ${failures.length} 실패  (대상: 계산기 8종 — 외부 위젯 3 + 자체 위젯 5)`);
 if (failures.length) { console.log('실패: ' + failures.join(' | ')); process.exit(1); }

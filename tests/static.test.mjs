@@ -22,10 +22,11 @@ function test(name, fn) {
   catch (e) { failures.push(name); console.log(`  ✗ ${name}\n      ${String(e.message).split('\n').join('\n      ')}`); }
 }
 
-const TAX = ['tax-saver', 'us-stock-tax', 'gold-tax'];
+const TAX = ['tax-saver', 'us-stock-tax', 'gold-tax', 'gift-tax'];
+const EXTERNAL = ['tax-saver', 'us-stock-tax', 'gold-tax'];
 const MONEY = ['salary', 'loan', 'basic-pension', 'jeonse-loan'];
 const IDS = [...TAX, ...MONEY];
-const LOCAL = ['salary', 'loan', 'basic-pension', 'jeonse-loan'];
+const LOCAL = ['gift-tax', 'salary', 'loan', 'basic-pension', 'jeonse-loan'];
 const REMOVED = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
 const WIDGET_URLS = {
   'tax-saver': 'https://choinkue.github.io/tax-saver-widget/widget.html',
@@ -45,7 +46,7 @@ const graph = (html) => ldBlocks(html).flatMap((b) => b['@graph'] || [b]);
 const textOf = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
 
 console.log('\n[데이터]');
-test('계산기 7종(세금·절세 3 + 월급·연금·대출 4), 외부 위젯 3종 URL 유지, 자체 위젯 4종은 이 저장소 정적 자산', () => {
+test('계산기 8종(세금·절세 4 + 월급·연금·대출 4), 외부 위젯 3종 URL 유지, 자체 위젯 5종은 이 저장소 정적 자산', () => {
   assert.deepEqual(calcs.map((c) => c.id), IDS);
   for (const c of calcs) {
     if (LOCAL.includes(c.id)) {
@@ -56,14 +57,14 @@ test('계산기 7종(세금·절세 3 + 월급·연금·대출 4), 외부 위젯
     } else assert.equal(c.widget.url, WIDGET_URLS[c.id], c.id);
   }
 });
-test('카테고리: 세금·절세 3 / 월급·연금·대출 4, 허브 분류 정의도 2개', () => {
+test('카테고리: 세금·절세 4 / 월급·연금·대출 4, 허브 분류 정의도 2개', () => {
   assert.deepEqual(calcs.filter((c) => c.category === 'tax').map((c) => c.id), TAX);
   assert.deepEqual(calcs.filter((c) => c.category === 'money').map((c) => c.id), MONEY);
   assert.deepEqual(site.categories.map((c) => c.label), ['세금·절세', '월급·연금·대출']);
   assert.deepEqual(Object.keys(site.blogs), ['invest']);
   assert.deepEqual(Object.keys(site.disclaimers), ['finance']);
 });
-test('7종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
+test('8종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
   for (const c of calcs) {
     assert.equal(c.widget.status, 'live', c.id);
     assert.equal(c.blog, 'invest', c.id);
@@ -71,7 +72,7 @@ test('7종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존
     assert.equal(c.disclaimerKind, 'finance', c.id);
   }
 });
-test('7종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026·2027년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
+test('8종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026·2027년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
   for (const c of calcs) {
     assert.ok(c.forWho.length >= 10, `${c.id} forWho`);
     assert.ok(c.plain.length >= 10, `${c.id} plain`);
@@ -141,7 +142,7 @@ test('XML 형식과 루트 urlset', () => {
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.match(sitemap, /<\/urlset>\s*$/);
 });
-test('허브 + 계산기 7종만 수록, 분리한 5개 경로는 제외', () => {
+test('허브 + 계산기 8종만 수록, 분리한 5개 경로는 제외', () => {
   assert.deepEqual(locs, [SITE_URL, ...IDS.map((i) => `${SITE_URL}${i}/`)]);
   for (const id of REMOVED) assert.ok(!sitemap.includes(`${id}/`), id);
 });
@@ -163,7 +164,7 @@ test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션(세금·절세 / 월�
   for (const h of ['## 세금·절세 계산기', '## 월급·연금·대출 계산기', '## 블로그 출처', '## Optional']) assert.ok(llms.includes(h), h);
   assert.ok(!llms.includes('건강·의료비'));
 });
-test('7종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·블로그 출처 포함', () => {
+test('8종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·블로그 출처 포함', () => {
   for (const c of calcs) {
     assert.ok(llms.includes(`### [${c.title}](${SITE_URL}${c.id}/)`), `${c.id} 제목/URL`);
     assert.ok(llms.includes(c.summary), `${c.id} 요약`);
@@ -248,17 +249,17 @@ for (const p of pages) {
     assert.doesNotMatch(html, REMOVED_TOPIC);
   });
 }
-test('허브 HTML 에 7개 패널·7개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
+test('허브 HTML 에 8개 패널·8개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
   const html = read('index.html');
   for (const id of IDS) {
     assert.ok(html.includes(`id="panel-${id}"`), `panel-${id}`);
     assert.ok(html.includes(`href="${id}/" data-route="#${id}" data-card="${id}"`), `card → 실제 페이지 링크 + data-route #${id}`);
   }
-  assert.equal((html.match(/<li data-cat="/g) || []).length, 7);
+  assert.equal((html.match(/<li data-cat="/g) || []).length, 8);
   for (const c of calcs) assert.ok(html.includes(`<b>이런 분께 추천해요</b> ${c.forWho.replace(/&/g, '&amp;')}`), `${c.id} 추천 대상`);
   for (const s of ['계산기 고르기', '숫자 입력', '결과 바로 확인']) assert.ok(html.includes(s), s);
   assert.equal((html.match(/<details>/g) || []).length, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
-  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 7종 목록)');
+  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 8종 목록)');
 });
 test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 투자탐험가 하나뿐', () => {
   const html = read('index.html');
@@ -341,7 +342,7 @@ test('자체 위젯 CSS: 본문 18px, 입력·버튼 52px 이상, 결과 큰 글
 console.log('\n[가족·지인에게 보내기 공유 · 상호 이동]');
 const PARTNER_URL = 'https://choinkue.github.io/retire-sim-2027/';
 const SHARE_BUTTON = /<button type="button" class="btn btn-outline share-btn" data-share[^>]*>가족·지인에게 보내기<\/button>/;
-test('모든 페이지(허브+계산기 7종)에 공유 버튼·피드백과 하단 상호 이동 카드가 정적으로 존재', () => {
+test('모든 페이지(허브+계산기 8종)에 공유 버튼·피드백과 하단 상호 이동 카드가 정적으로 존재', () => {
   for (const p of pages) {
     const html = read(p);
     assert.match(html, SHARE_BUTTON, `${p} 공유 버튼`);
@@ -431,7 +432,7 @@ test('독립 페이지의 iframe 은 ../assets/tools/<id>/widget.html, 허브 �
   }
 });
 test('외부 위젯 3종은 각 위젯 URL 을 그대로 iframe src 로 사용', () => {
-  for (const id of TAX) {
+  for (const id of EXTERNAL) {
     const c = calcs.find((x) => x.id === id);
     assert.ok(read('index.html').includes(`data-widget="${WIDGET_URLS[id]}"`), `${id} hub`);
     const w = read(`${id}/index.html`);
@@ -440,7 +441,7 @@ test('외부 위젯 3종은 각 위젯 URL 을 그대로 iframe src 로 사용',
     void c;
   }
 });
-test('계산기 7종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
+test('계산기 8종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
   for (const c of calcs) {
     const html = read(`${c.id}/index.html`);
     assert.ok(html.includes(`기준: ${c.asOf.replace(/&/g, '&amp;')}`), `${c.id} 기준일`);
@@ -571,6 +572,56 @@ test('투자탐험가 실측 DB 링크 3개는 홈 푸터에만, nofollow 없이
   for (const l of site.research.links) {
     assert.ok(home.includes(`<a href="${l.url}" target="_blank" rel="noopener">${l.title}</a>`), l.url);
     for (const c of calcs) assert.ok(!readFileSync(join(DIST, c.id, 'index.html'), 'utf8').includes(l.url), `${c.id}: ${l.url}`);
+  }
+});
+
+console.log('\n[증여세 계산]');
+const giftLib = await lib('gift-tax');
+const G = (o) => giftLib.giftTax({ relation: 'adult-child', amount: 50000000, giftDate: '2026-12-15', ...o });
+test('증여세 필수 예시: 0원 / 기증여 합산 500만원(신고 후 485만원) / 혼인·출산 1억5,000만 0원', () => {
+  const a = G();
+  assert.deepEqual([a.deduction, a.taxBase, a.tax], [50000000, 0, 0]);
+  const b = G({ prior: 50000000 });
+  assert.deepEqual([b.taxableValue, b.deduction, b.taxBase, b.rateLabel, b.tax, b.credit, b.taxAfterCredit], [100000000, 50000000, 50000000, '10%', 5000000, 150000, 4850000]);
+  const c = G({ amount: 150000000, marriageBirth: true });
+  assert.deepEqual([c.limit, c.taxBase, c.tax], [150000000, 0, 0]);
+});
+test('증여세 관계별 공제 한도·남은 한도, 혼인·출산은 자녀 관계·2024년 이후만', () => {
+  const limits = [['adult-child', 5e7], ['minor-child', 2e7], ['spouse', 6e8], ['parent', 5e7], ['other', 1e7]];
+  for (const [relation, limit] of limits) assert.equal(G({ relation }).limit, limit, relation);
+  assert.equal(G({ relation: 'minor-child', marriageBirth: true }).limit, 1.2e8);
+  for (const relation of ['spouse', 'parent', 'other']) assert.equal(G({ relation, marriageBirth: true }).limit, G({ relation }).limit, relation);
+  assert.equal(G({ marriageBirth: true, giftDate: '2023-12-31' }).limit, 5e7);
+  assert.equal(G({ marriageBirth: true, giftDate: '2024-01-01' }).limit, 1.5e8);
+  assert.equal(G({ amount: 3e7 }).remaining, 2e7);
+  assert.equal(G({ prior: 5e7 }).remaining, 0);
+  assert.equal(G({ prior: 5e7 }).priorOverLimit, false);
+  assert.equal(G({ prior: 6e7 }).priorOverLimit, true);
+});
+test('증여세 세율 경계(1억·5억·10억·30억)와 누진공제', () => {
+  const at = (base) => { const r = giftLib.taxOnBase(base); return [r.tax, r.rate]; };
+  assert.deepEqual(at(1e8), [1e7, 10]);
+  assert.deepEqual(at(1e8 + 10), [10000002, 20]);
+  assert.deepEqual(at(5e8), [9e7, 20]);
+  assert.deepEqual(at(5e8 + 10), [90000003, 30]);
+  assert.deepEqual(at(1e9), [2.4e8, 30]);
+  assert.deepEqual(at(1e9 + 10), [240000004, 40]);
+  assert.deepEqual(at(3e9), [1.04e9, 40]);
+  assert.deepEqual(at(3e9 + 10), [1040000005, 50]);
+});
+test('증여세 과세최저한: 과세표준 49만원 → 0원, 50만원 → 50,000원', () => {
+  assert.equal(G({ amount: 50490000 }).tax, 0);
+  assert.equal(G({ amount: 50500000 }).tax, 50000);
+});
+test('증여세 신고 마감일 = 증여월+3개월의 말일', () => {
+  for (const [from, to] of [['2026-12-15', '2027-03-31'], ['2026-01-10', '2026-04-30'], ['2026-02-28', '2026-05-31'], ['2026-11-20', '2027-02-28'], ['2027-11-01', '2028-02-29']]) {
+    assert.equal(giftLib.filingDeadline(from).date, to, from);
+  }
+  assert.equal(giftLib.filingDeadline('2026-12-15').weekday, '수');
+});
+test('증여세 잘못된 입력은 Error', () => {
+  for (const bad of [{ amount: 0 }, { amount: -1 }, { amount: NaN }, { prior: -1 }, { prior: NaN }, { relation: 'friend' }, { relation: 'toString' }, { giftDate: '' }, { giftDate: '2026-02-30' }, { giftDate: '2026/12/15' }]) {
+    assert.throws(() => G(bad), Error, JSON.stringify(bad));
   }
 });
 

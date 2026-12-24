@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 7종
+ * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 8종
  *  data/*.json  →  dist/ (index.html, <id>/index.html, 안내 페이지, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
  *
  * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
@@ -14,6 +14,7 @@ import { netSalary, won } from '../assets/tools/lib/salary.js';
 import { compareAll } from '../assets/tools/lib/loan.js';
 import { basicPension } from '../assets/tools/lib/basic-pension.js';
 import { jeonseLoan, manwon } from '../assets/tools/lib/jeonse.js';
+import { giftTax } from '../assets/tools/lib/gift-tax.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // OUT_DIR·MONETIZATION_CONFIG 는 테스트용 재정의. --no-monetization 은 설정과 무관하게 광고·제휴를 끈 빌드(npm test 기준).
@@ -56,7 +57,8 @@ const QUICK_EXAMPLES = [
   { calc: 'tax-saver', ex: 'tax-900', label: '연금저축 900만 원 꽉 채우기' },
   { calc: 'us-stock-tax', ex: 'us-1500', label: '해외주식 1,500만 원 수익' },
   { calc: 'loan', ex: 'loan-1eok', label: '1억 원 30년 주택담보대출' },
-  { calc: 'jeonse-loan', ex: 'jeonse-3eok', label: '전세보증금 3억 원' }
+  { calc: 'jeonse-loan', ex: 'jeonse-3eok', label: '전세보증금 3억 원' },
+  { calc: 'gift-tax', ex: 'gift-wedding', label: '결혼 자녀에게 1억 5,000만 원 증여' }
 ];
 
 // 계산기별 맞춤 아이콘(32×32 선 그림). 키는 data/calculators.json 의 icon 값입니다.
@@ -67,6 +69,8 @@ const ICONS = {
   chart: '<circle cx="13" cy="19" r="9"/><path d="M4 19h18M13 10c-6 6-6 12 0 18 6-6 6-12 0-18"/><path d="M19 9l4 3 6-7M24 5h5v5"/>',
   // 금: 금괴 3개
   gold: '<path d="M11 8h10l3 8H8zM4 18h10l3 8H1zM18 18h10l3 8H15z"/><path d="M13 12h4"/>',
+  // 증여세: 리본을 맨 선물 상자
+  gift: '<path d="M4 11h24v6H4zM6 17v11h20V17M16 11v17"/><path d="M16 11c-2-6-9-7-9-3 0 2 3 3 9 3zM16 11c2-6 9-7 9-3 0 2-3 3-9 3z"/>',
   // 연봉: 급여명세서와 원화
   wallet: '<path d="M7 3h18v26l-3-2-3 2-3-2-3 2-3-2-3 2z"/><path d="M11 10l2.500 8 2.500-7 2.500 7 2.500-8M10 14h12"/><path d="M12 22h8"/>',
   // 대출: 달력과 % 
@@ -92,10 +96,12 @@ const PREVIEWS = (() => {
   const [equal] = compareAll({ principal: 100000000, annualRate: 4.5, months: 360 });
   const pen = basicPension({ household: 'single', income: 1000000, tier: 'unknown' });
   const jeonse = jeonseLoan({ deposit: 3e8, region: 'capital' });
+  const gift = giftTax({ relation: 'adult-child', amount: 5e7, giftDate: site.asOf });
   return {
     'tax-saver': { time: '약 1분', value: '최대 148.5만원', cond: '900만원 납입·총급여 5,500만원 이하의 세액공제' },
     'us-stock-tax': { time: '약 1분', value: '250만원 공제 후 22%', cond: '해외주식 양도차익에서 손실·경비를 뺀 금액' },
     'gold-tax': { time: '약 1분', value: '비과세 vs 15.4%', cond: 'KRX 금현물 매매차익 vs 금 ETF(일반 계좌)' },
+    'gift-tax': { time: '약 30초', value: `성인 자녀 5,000만 원 → ${won(gift.tax)}`, cond: '지난 10년 증여가 없는 경우의 예상 증여세' },
     salary: { time: '약 30초', value: `월 ${won(sal.net)}`, cond: '연봉 4,000만원·1인 가구 실수령(추정)' },
     loan: { time: '약 30초', value: `월 ${won(equal.first)}`, cond: '1억원·연 4.5%·30년 원리금균등 첫 달' },
     'basic-pension': { time: '약 20초', value: `월 최대 ${won(pen.pay)}`, cond: '단독가구·소득인정액 100만원, 개정안(본회의 의결 전)' },
