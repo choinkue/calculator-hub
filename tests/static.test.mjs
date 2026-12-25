@@ -300,6 +300,27 @@ test('옛 브랜드(투자탐험가·자칭 공식 계산기)가 dist 어디에�
     assert.doesNotMatch(read(f), /투자탐험가|공식 계산기/, f);
   }
 });
+test('OG 이미지: alt 문구가 새 문구 하나로 통일(옛 문구·금지어 0건)이고 og.png 는 1200×630', () => {
+  const ALT = '행정머니 계산기 허브 — 연봉·세금·연금·대출·증여세 간편 계산기 8종';
+  const htmls = readdirSync(DIST, { recursive: true }).map(String).filter((f) => f.endsWith('.html'));
+  let checked = 0;
+  for (const f of htmls) {
+    const h = read(f);
+    if (!h.includes('property="og:image"')) continue; // iframe 위젯 등 OG 메타가 없는 조각
+    checked++;
+    for (const k of ['property="og:image:alt"', 'name="twitter:image:alt"']) {
+      const m = h.match(new RegExp(`<meta ${k} content="([^"]*)"`));
+      assert.ok(m, `${f} ${k}`);
+      assert.equal(m[1], ALT, `${f} ${k}`);
+      assert.doesNotMatch(m[1], /투자탐험가|공식|4060|1분|7종/, `${f} ${k}`);
+    }
+  }
+  assert.ok(checked >= pages.length, `og:image 있는 HTML ${checked}개`);
+  const png = readFileSync(join(DIST, 'assets/og.png'));
+  assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+});
 
 console.log('\n[referrer · postMessage 출처]');
 test('dist 의 모든 HTML(허브·계산기·안내·404·위젯)에 referrer 메타가 1개씩', () => {
