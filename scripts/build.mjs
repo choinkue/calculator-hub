@@ -385,7 +385,8 @@ const HUB_FAQ = [
 
 /* ---------- 공통 <head> ---------- */
 
-const OG_ALT = `${site.name} — ${site.tagline}`;
+// OG 이미지(assets/og.png)의 문구와 같은 설명 — 이미지 대체 텍스트.
+const OG_ALT = '행정머니 계산기 허브 — 연봉·세금·연금·대출·증여세 간편 계산기 8종';
 // 검색 콘솔 소유확인 메타 — data/site.json 의 verification 에 값을 넣은 경우에만 출력.
 const VERIFY = { google: 'google-site-verification', naver: 'naver-site-verification' };
 const verificationMeta = () =>
