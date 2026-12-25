@@ -13,8 +13,20 @@
     "google": "",
     "naver": ""
   },
-  "lead": "복잡한 세금과 이자, 숫자만 넣으면 바로 계산됩니다. 투자탐험가가 만든 공식 계산기예요.",
-  "popular": ["salary", "loan", "tax-saver", "basic-pension", "gift-tax"],
+  "lead": "복잡한 세금과 이자, 숫자만 넣으면 바로 계산됩니다. 행정머니가 만든 무료 생활 계산기예요.",
+  "popular": ["partner", "gift-tax", "basic-pension", "salary", "loan"],
+  "featured": [
+    {
+      "id": "partner",
+      "title": "퇴직 후 건보료·국민연금",
+      "forWho": "퇴직을 앞둔 50·60대",
+      "example": "건보료 3가지 → 5년 비교",
+      "note": "피부양자·임의계속·지역 · 고지서 받기 전에",
+      "time": "새 창에서 열려요"
+    },
+    { "id": "gift-tax", "title": "가족 간 증여세", "time": "30초 계산" },
+    { "id": "basic-pension", "title": "기초연금", "time": "20초 확인" }
+  ],
   "steps": [
     {
       "no": "1",
@@ -39,7 +51,7 @@
   ],
   "blogs": {
     "invest": {
-      "name": "투자탐험가",
+      "name": "행정머니",
       "url": "https://invest-join.tistory.com",
       "tagline": "세금·계좌·ETF를 숫자로 풀어쓰는 투자 블로그"
     }
@@ -63,7 +75,7 @@
   },
   "privacy": "입력한 숫자는 내 브라우저 안에서만 계산되고 최근 입력값은 이 브라우저에만 기억해 두었다가 다음에 그대로 불러옵니다(서버 전송 없음, ‘새로 입력’으로 언제든 지울 수 있음). 회원가입도 필요 없습니다.",
   "research": {
-    "label": "투자탐험가 실측 DB",
+    "label": "행정머니 실측 DB",
     "links": [
       { "title": "업비트 입출금 중단 162건 — 재개까지 중앙값 22시간이었습니다", "url": "https://invest-join.tistory.com/entry/upbit-deposit-halt-162-cases-12hour-block" },
       { "title": "코인 유의종목 30일 버티기, 지금은 통하지 않습니다", "url": "https://invest-join.tistory.com/entry/delisting-review-window-by-exchange" },

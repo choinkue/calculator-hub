@@ -74,7 +74,7 @@ test('8종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존
 });
 test('8종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026·2027년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
   for (const c of calcs) {
-    assert.ok(c.forWho.length >= 10, `${c.id} forWho`);
+    assert.ok(c.forWho.length >= 8 && c.forWho.length <= 24, `${c.id} forWho`);
     assert.ok(c.plain.length >= 10, `${c.id} plain`);
     assert.match(c.asOf, /202[67]년/, `${c.id} 기준일`);
     assert.ok(c.faq.length >= 5 && c.formula.length >= 4 && c.questions.length >= 4, c.id);
@@ -179,7 +179,7 @@ test('8종 계산기 각각의 이름·URL·요약·추천 대상·공식·질�
 test('llms-full.txt 에 모든 FAQ 질문·답변 포함', () => {
   for (const c of calcs) for (const f of c.faq) { assert.ok(llmsFull.includes(f.q), f.q); assert.ok(llmsFull.includes(f.a), f.a.slice(0, 20)); }
 });
-test('llms 파일의 링크는 허용된 호스트만(위젯·투자탐험가)', () => {
+test('llms 파일의 링크는 허용된 호스트만(위젯·행정머니)', () => {
   for (const m of (llms + llmsFull).matchAll(/https?:\/\/([^/\s)]+)/g)) assert.ok(ALLOWED_HOSTS.has(m[1]), `허용되지 않은 호스트: ${m[1]}`);
 });
 test('llms.txt·llms-full.txt·robots.txt·sitemap.xml·404 에 분리 주제 노출 0건', () => {
@@ -228,7 +228,7 @@ for (const p of pages) {
       assert.equal(g.find((n) => n['@type'] === 'ItemList').numberOfItems, calcs.length);
       const pubs = [].concat(app.publisher);
       assert.equal(pubs.length, 1);
-      assert.equal(pubs[0].name, '투자탐험가');
+      assert.equal(pubs[0].name, '행정머니');
     }
   });
   test(`${p}: FAQPage 질문·답변이 화면에 보이는 FAQ 와 1:1 일치`, () => {
@@ -256,12 +256,12 @@ test('허브 HTML 에 8개 패널·8개 카드·추천 대상·사용 3단계·F
     assert.ok(html.includes(`href="${id}/" data-route="#${id}" data-card="${id}"`), `card → 실제 페이지 링크 + data-route #${id}`);
   }
   assert.equal((html.match(/<li data-cat="/g) || []).length, 8);
-  for (const c of calcs) assert.ok(html.includes(`<b>이런 분께 추천해요</b> ${c.forWho.replace(/&/g, '&amp;')}`), `${c.id} 추천 대상`);
+  for (const c of calcs) assert.ok(html.includes(`<b>누가</b> ${c.forWho.replace(/&/g, '&amp;')}`), `${c.id} 추천 대상`);
   for (const s of ['계산기 고르기', '숫자 입력', '결과 바로 확인']) assert.ok(html.includes(s), s);
   assert.equal((html.match(/<details>/g) || []).length, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
   assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 8종 목록)');
 });
-test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 투자탐험가 하나뿐', () => {
+test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 행정머니 하나뿐', () => {
   const html = read('index.html');
   for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '내 브라우저에만 저장', '2026·2027년 기준 표시', site.lawBasis]) assert.ok(html.includes(t), t);
   const home = html.slice(html.indexOf('id="home-view"'), html.indexOf('id="calc-view"'));
@@ -269,7 +269,7 @@ test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로�
   assert.ok(blogs.length >= 1);
   assert.doesNotMatch(home, /health-liver|내과|건강노트/);
 });
-test('각 패널에 금융 면책(role=note), CTA(투자탐험가 링크), FAQ, 계산 방식, 쉬운 설명이 있음', () => {
+test('각 패널에 금융 면책(role=note), CTA(행정머니 링크), FAQ, 계산 방식, 쉬운 설명이 있음', () => {
   const html = read('index.html');
   for (const c of calcs) {
     const start = html.indexOf(`id="panel-${c.id}"`);
@@ -282,6 +282,22 @@ test('각 패널에 금융 면책(role=note), CTA(투자탐험가 링크), FAQ, 
     assert.ok(panel.includes('이런 분께 추천해요'), `${c.id} 추천 대상`);
     assert.ok(panel.includes(c.plain.replace(/&/g, '&amp;')), `${c.id} 쉬운 설명`);
     assert.ok(!panel.includes('119'), `${c.id} 응급 안내 없음(의료 아님)`);
+  }
+});
+
+test('허브 대표 3종: 빠른 예시 아래·많이 찾는 순서 위, 퇴직(외부 새 창)·증여세·기초연금 순서', () => {
+  const html = read('index.html');
+  const at = (s) => html.indexOf(s);
+  assert.ok(at('class="quick-start"') < at('id="featured"') && at('id="featured"') < at('class="popular"') && at('class="popular"') < at('data-grid="tax"'));
+  const block = html.slice(at('id="featured"'), at('id="recent"'));
+  assert.ok(block.includes('<a class="card card-feat" href="https://choinkue.github.io/retire-sim-2027/" target="_blank" rel="noopener noreferrer" data-partner>'));
+  assert.deepEqual([...block.matchAll(/data-card="([a-z-]+)"/g)].map((m) => m[1]), ['gift-tax', 'basic-pension']);
+  assert.equal((block.match(/class="card-for"/g) || []).length, 3);
+  assert.equal((block.match(/class="pv-v"/g) || []).length, 3);
+});
+test('옛 브랜드(투자탐험가·자칭 공식 계산기)가 dist 어디에도 없음', () => {
+  for (const f of readdirSync(DIST, { recursive: true }).map(String).filter((x) => /\.(html|txt|js|json|xml|css)$/.test(x))) {
+    assert.doesNotMatch(read(f), /투자탐험가|공식 계산기/, f);
   }
 });
 
@@ -320,11 +336,11 @@ test('계산기마다 다음 계산 2개(자기 자신 아님), 많이 찾는 �
     assert.equal(c.next.length, 2, c.id);
     for (const n of c.next) assert.ok(IDS.includes(n.id) && n.id !== c.id && n.label, `${c.id} next ${n.id}`);
   }
-  assert.ok(site.popular.length && site.popular.every((id) => IDS.includes(id)));
+  assert.ok(site.popular.length && site.popular.every((id) => id === 'partner' || IDS.includes(id)));
 });
 
 console.log('\n[링크 무결성]');
-test('외부 링크는 위젯·투자탐험가 호스트만, 블로그 링크는 target=_blank + rel=noopener', () => {
+test('외부 링크는 위젯·행정머니 호스트만, 블로그 링크는 target=_blank + rel=noopener', () => {
   for (const p of pages) {
     const html = read(p);
     for (const m of html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/g)) {
@@ -335,7 +351,7 @@ test('외부 링크는 위젯·투자탐험가 호스트만, 블로그 링크는
     }
   }
 });
-test('모든 계산기 CTA 블로그가 투자탐험가(invest-join.tistory.com)', () => {
+test('모든 계산기 CTA 블로그가 행정머니(invest-join.tistory.com)', () => {
   for (const c of calcs) {
     for (const u of [c.cta.url, ...c.cta.more.map((m) => m.url)]) assert.equal(new URL(u).host, 'invest-join.tistory.com', `${c.id}: ${u}`);
   }
@@ -604,7 +620,7 @@ test('신규 위젯은 확정 전 사항을 화면에 밝힘', () => {
   assert.match(read('assets/tools/jeonse-loan/widget.html'), /70%는 대출 한도가 아니에요/);
 });
 
-test('투자탐험가 실측 DB 링크 3개는 홈 푸터에만, nofollow 없이 노출', () => {
+test('행정머니 실측 DB 링크 3개는 홈 푸터에만, nofollow 없이 노출', () => {
   assert.equal(site.research.links.length, 3);
   const home = readFileSync(join(DIST, 'index.html'), 'utf8');
   for (const l of site.research.links) {

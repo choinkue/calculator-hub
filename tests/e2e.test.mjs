@@ -68,7 +68,7 @@ console.log('\n[허브 홈 — 첫 화면 정체성·8종 카드]');
   const page = await newPage();
   await page.goto(`${BASE}/`);
 
-  await test('홈: h1·부제·3단계 안내·신뢰 배지·카드 8개, 계산기 뷰는 숨김, 카테고리 탭 없음', async () => {
+  await test('홈: h1·부제·3단계 안내·신뢰 배지·계산기 카드 8개, 계산기 뷰는 숨김, 카테고리 탭 없음', async () => {
     assert.equal((await page.locator('h1').innerText()).trim(), '투자·세금·노후자금 실수령액 계산기');
     assert.match(await page.locator('.hero-lead').innerText(), /숫자만 넣으면 바로 계산됩니다/);
     assert.deepEqual((await page.locator('.steps strong').allInnerTexts()).map((s) => s.trim()), ['계산기 고르기', '숫자 입력', '결과 바로 확인']);
@@ -80,16 +80,17 @@ console.log('\n[허브 홈 — 첫 화면 정체성·8종 카드]');
     assert.equal(await visible(page, '#calc-view'), false);
   });
 
-  await test('카드 목록 = 세금·절세 4종(tax-saver·us-stock-tax·gold-tax·gift-tax) + 월급·연금·대출 4종, 각 카드에 추천 대상 1줄', async () => {
-    assert.deepEqual(await page.locator('[data-grid=tax] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['tax-saver', 'us-stock-tax', 'gold-tax', 'gift-tax']);
-    assert.deepEqual(await page.locator('[data-grid=money] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['salary', 'loan', 'basic-pension', 'jeonse-loan']);
+  await test('대표 3종(외부 퇴직·증여세·기초연금) + 세금·절세 3종 + 월급·연금·대출 3종, 각 카드에 누가 쓰는지 1줄', async () => {
+    assert.deepEqual(await page.locator('#featured .card').evaluateAll((l) => l.map((x) => x.dataset.card || 'partner')), ['partner', 'gift-tax', 'basic-pension']);
+    assert.deepEqual(await page.locator('[data-grid=tax] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['tax-saver', 'us-stock-tax', 'gold-tax']);
+    assert.deepEqual(await page.locator('[data-grid=money] [data-card]').evaluateAll((l) => l.map((x) => x.dataset.card)), ['salary', 'loan', 'jeonse-loan']);
     const fors = await page.locator('.card-for').allInnerTexts();
-    assert.equal(fors.length, 8);
-    for (const t of fors) assert.match(t, /이런 분께 추천해요/);
+    assert.equal(fors.length, 9);
+    for (const t of fors) assert.match(t, /^누가/);
     assert.equal(await page.locator('.card .tag-soon').count(), 0, '준비 중 배지 없음(8종 모두 사용 가능)');
   });
 
-  await test('홈: 블로그 카드는 투자탐험가 하나, 허브 FAQ 4개, 기준 안내·금융 면책 노출', async () => {
+  await test('홈: 블로그 카드는 행정머니 하나, 허브 FAQ 4개, 기준 안내·금융 면책 노출', async () => {
     const hrefs = await page.locator('.blog-card').evaluateAll((l) => l.map((a) => a.href));
     assert.deepEqual(hrefs, ['https://invest-join.tistory.com/']);
     assert.equal(await page.locator('#home-view .faq details').count(), 4);
@@ -171,7 +172,7 @@ for (const c of calcs) {
     await page.goto(`${BASE}/#home`);
     await page.waitForSelector('#home-view:not([hidden])');
     const hrefs = await page.locator('[data-card]').evaluateAll((l) => l.map((a) => new URL(a.href).pathname));
-    assert.deepEqual(hrefs, IDS.map((i) => `/${i}/`));
+    assert.deepEqual([...hrefs].sort(), IDS.map((i) => `/${i}/`).sort());
     const [popup] = await Promise.all([
       context.waitForEvent('page'),
       page.locator('[data-card=tax-saver]').click({ modifiers: ['Control'] })
@@ -214,12 +215,12 @@ for (const c of calcs) {
 }
 
 /* ------------------------------------------------------------------ */
-console.log('\n[CTA · 정책: 투자탐험가 순수 내부 링크]');
+console.log('\n[CTA · 정책: 행정머니 순수 내부 링크]');
 {
   const { context, newPage } = await newCtx();
   const page = await newPage();
   for (const c of calcs) {
-    await test(`${c.id}: CTA 는 투자탐험가 링크만, 블로그 홈 링크 포함, 제휴 문구 없음`, async () => {
+    await test(`${c.id}: CTA 는 행정머니 링크만, 블로그 홈 링크 포함, 제휴 문구 없음`, async () => {
       await page.goto(`${BASE}/#${c.id}`);
       await page.waitForSelector(`#panel-${c.id}:not([hidden])`);
       const cta = page.locator(`#panel-${c.id} .cta`);
@@ -237,12 +238,12 @@ console.log('\n[CTA · 정책: 투자탐험가 순수 내부 링크]');
       assert.equal(await page.locator(`#panel-${c.id} [rel*=sponsored], #panel-${c.id} [rel*=nofollow]`).count(), 0);
     });
   }
-  await test('페이지 전체에 허용되지 않은 외부 링크 없음(투자탐험가 + 위젯만)', async () => {
+  await test('페이지 전체에 허용되지 않은 외부 링크 없음(행정머니 + 위젯만)', async () => {
     await page.goto(`${BASE}/`);
     const hosts = await page.locator('a[href^="http"]').evaluateAll((l) => [...new Set(l.map((a) => new URL(a.href).host))]);
     for (const h of hosts) assert.ok(BLOG_HOSTS.has(h) || h === 'choinkue.github.io', h);
   });
-  await test('CTA 클릭 시 새 탭으로 투자탐험가 이동(모킹)', async () => {
+  await test('CTA 클릭 시 새 탭으로 행정머니 이동(모킹)', async () => {
     await page.goto(`${BASE}/#tax-saver`);
     await page.waitForSelector('#panel-tax-saver:not([hidden])');
     const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#panel-tax-saver .cta-main')]);
@@ -1165,6 +1166,27 @@ console.log('\n[분석 · 이벤트 · 유입 귀속]');
 }
 
 /* ------------------------------------------------------------------ */
+console.log('\n[대표 계산기 3종]');
+await test('390×844: 스크롤 없이 첫 대표 카드의 제목·누가·결과 예시가 보임 / 1440: 3열 / 퇴직 카드는 새 창', async () => {
+  for (const width of [390, 1440]) {
+    const { context, newPage, errors } = await newCtx({ width, height: width === 390 ? 844 : 900 });
+    const page = await newPage();
+    await page.goto(`${BASE}/`);
+    const first = page.locator('#featured .card-feat').first();
+    for (const sel of ['.card-title', '.card-for', '.pv-v']) {
+      const bottom = await first.locator(sel).evaluate((e) => e.getBoundingClientRect().bottom);
+      assert.ok(bottom <= (width === 390 ? 844 : 900), `${width} ${sel} ${bottom}`);
+    }
+    const cols = await page.locator('.feat-grid').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+    assert.equal(cols, width === 390 ? 1 : 3);
+    const [popup] = await Promise.all([context.waitForEvent('page'), first.click()]);
+    assert.equal(popup.url(), 'https://choinkue.github.io/retire-sim-2027/');
+    await popup.close();
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 console.log('\n[최근 사용 · 많이 찾는 순서 · 다음 계산]');
 for (const width of [390, 1440]) {
   await test(`${width}px: 최근 5개·상대 시각·옛 형식 호환·이어서 계산, 추천 링크, 세 가지 보기에서 넘침 없음`, async () => {
