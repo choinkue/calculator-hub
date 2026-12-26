@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * 라이브 점검(네트워크 필요) — 배포 전후 수동 실행용. CI 기본 테스트에는 포함하지 않습니다(외부 사이트 장애로 흔들리지 않도록).
- *   npm run check:live                 위젯 8종(외부 3 + 자체 5) + 행정머니 블로그 글 링크 전체
+ *   npm run check:live                 위젯 8종(외부 3 + 자체 5) + 행정머니 유튜브 채널 링크
  *   npm run check:live -- --widgets-only
  *   npm run check:live -- --site       배포된 허브(robots/llms/sitemap)까지
  * 사내망·샌드박스처럼 HTTPS 프록시가 필요한 환경에서는 NODE_USE_ENV_PROXY=1 을 앞에 붙이세요(Node 22.21+).
- * 종료코드: live 위젯 또는 블로그 링크 실패 시 1
+ * 종료코드: live 위젯 또는 채널 링크 실패 시 1
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -39,14 +39,11 @@ for (const c of calcs) {
 }
 
 if (!args.has('--widgets-only')) {
-  console.log('\n[블로그 링크]');
-  const urls = new Map();
-  for (const c of calcs) for (const u of [c.cta.url, ...c.cta.more.map((m) => m.url)]) urls.set(u, c.id);
-  for (const b of Object.values(site.blogs)) urls.set(b.url, 'home');
-  for (const [u, id] of urls) {
-    const r = await status(u);
+  console.log('\n[행정머니 유튜브 채널]');
+  for (const b of Object.values(site.blogs)) {
+    const r = await status(b.url);
     const ok = r.code === 200;
-    console.log(`  ${ok ? '✓' : '✗'} ${r.code || 'ERR'}  ${u}  (${id})${ok ? '' : '  ' + r.type}`);
+    console.log(`  ${ok ? '✓' : '✗'} ${r.code || 'ERR'}  ${b.url}  (${b.name})${ok ? '' : '  ' + r.type}`);
     if (!ok) bad++;
   }
 }
