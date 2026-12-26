@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Playwright E2E — dist/ 를 로컬 정적 서버로 띄워 실제 브라우저에서 검증합니다.
- * 외부 위젯(choinkue.github.io)·티스토리는 라우트 모킹으로 대체(재현성). 실제 라이브 점검은 `npm run check:live`.
+ * 외부 위젯(choinkue.github.io)·유튜브 채널은 라우트 모킹으로 대체(재현성). 실제 라이브 점검은 `npm run check:live`.
  * 실행: npm test  (또는 npm run build && npm run test:e2e)
  * 대상 뷰포트: 모바일 390px / 데스크톱 1440px (반응형 경계 320·768 포함)
  */
@@ -22,7 +22,8 @@ const calcs = JSON.parse(readFileSync(join(ROOT, 'data/calculators.json'), 'utf8
 const site = JSON.parse(readFileSync(join(ROOT, 'data/site.json'), 'utf8'));
 const IDS = calcs.map((c) => c.id);
 const REMOVED = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
-const BLOG_HOSTS = new Set(['invest-join.tistory.com']);
+const CHANNEL_HOSTS = new Set(['www.youtube.com']);
+const CHANNEL_URL = 'https://www.youtube.com/@moneylab4050';
 const REMOVED_TOPIC = /내과|건강노트|health-liver|health-checkup|medical-cost|hira-price|text-counter|image-tools|글자수|원고지|이미지\s*(압축|변환|리사이즈|용량)/;
 const BANNED = /쿠팡|제휴|파트너스|대가성|affiliate|sponsored|표시광고법/i;
 /** 자체 위젯(local)은 허브에서는 상대 경로, 독립 페이지에서는 ../ 경로가 iframe src */
@@ -43,7 +44,7 @@ async function newCtx({ width = 390, height = 844, js = true } = {}) {
     const u = route.request().url();
     return route.fulfill({ status: 200, headers: CORS, body: STUB(u.split('/').slice(-2)[0]) });
   });
-  await context.route(/tistory\.com/, (route) => route.fulfill({ status: 200, headers: CORS, body: 'blog stub' }));
+  await context.route(/youtube\.com/, (route) => route.fulfill({ status: 200, headers: CORS, body: 'channel stub' }));
   const newPage = async () => {
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -90,9 +91,10 @@ console.log('\n[허브 홈 — 첫 화면 정체성·8종 카드]');
     assert.equal(await page.locator('.card .tag-soon').count(), 0, '준비 중 배지 없음(8종 모두 사용 가능)');
   });
 
-  await test('홈: 블로그 카드는 행정머니 하나, 허브 FAQ 4개, 기준 안내·금융 면책 노출', async () => {
+  await test('홈: 채널 카드는 행정머니 유튜브 하나, 허브 FAQ 4개, 기준 안내·금융 면책 노출', async () => {
     const hrefs = await page.locator('.blog-card').evaluateAll((l) => l.map((a) => a.href));
-    assert.deepEqual(hrefs, ['https://invest-join.tistory.com/']);
+    assert.deepEqual(hrefs, [CHANNEL_URL]);
+    assert.equal(await page.locator('a[href*="tistory"]').count(), 0, '구 티스토리 링크 없음');
     assert.equal(await page.locator('#home-view .faq details').count(), 4);
     const txt = await page.locator('#home-view').innerText();
     assert.match(txt, /2026년 현행 세법 기준/);
@@ -215,39 +217,36 @@ for (const c of calcs) {
 }
 
 /* ------------------------------------------------------------------ */
-console.log('\n[CTA · 정책: 행정머니 순수 내부 링크]');
+console.log('\n[구 블로그 CTA 제거 · 외부 링크 정책]');
 {
   const { context, newPage } = await newCtx();
   const page = await newPage();
   for (const c of calcs) {
-    await test(`${c.id}: CTA 는 행정머니 링크만, 블로그 홈 링크 포함, 제휴 문구 없음`, async () => {
+    await test(`${c.id}: 구 티스토리 CTA 없음, 외부 링크는 유튜브 채널뿐, 제휴 문구 없음`, async () => {
       await page.goto(`${BASE}/#${c.id}`);
       await page.waitForSelector(`#panel-${c.id}:not([hidden])`);
-      const cta = page.locator(`#panel-${c.id} .cta`);
-      assert.equal(await cta.isVisible(), true);
-      assert.equal(await cta.locator('.cta-main').getAttribute('href'), c.cta.url);
-      const hrefs = await cta.locator('a').evaluateAll((l) => l.map((a) => a.href));
-      assert.ok(hrefs.length >= 3, 'CTA 링크가 3개 이상(주 CTA + 함께 읽기 + 블로그 홈)');
-      for (const h of hrefs) assert.equal(new URL(h).host, 'invest-join.tistory.com', h);
-      assert.ok(hrefs.some((h) => new URL(h).pathname === '/'), '블로그 홈 링크');
-      for (const a of await cta.locator('a').all()) {
-        assert.equal(await a.getAttribute('target'), '_blank');
-        assert.equal(await a.getAttribute('rel'), 'noopener');
+      assert.equal(await page.locator(`#panel-${c.id} .cta`).count(), 0, '구 블로그 CTA 없음');
+      const hrefs = await page.locator(`#panel-${c.id} a[href^="http"]`).evaluateAll((l) => l.map((a) => a.href));
+      for (const h of hrefs) {
+        const u = new URL(h);
+        if (u.host === 'choinkue.github.io') continue;
+        assert.equal(u.href, CHANNEL_URL, h);
       }
+      assert.equal(await page.locator(`#panel-${c.id} a[href*="tistory"]`).count(), 0, '구 티스토리 링크 없음');
       assert.doesNotMatch(await page.locator(`#panel-${c.id}`).innerText(), BANNED);
       assert.equal(await page.locator(`#panel-${c.id} [rel*=sponsored], #panel-${c.id} [rel*=nofollow]`).count(), 0);
     });
   }
-  await test('페이지 전체에 허용되지 않은 외부 링크 없음(행정머니 + 위젯만)', async () => {
+  await test('페이지 전체에 허용되지 않은 외부 링크 없음(유튜브 채널 + 위젯·퇴직 시뮬레이터만)', async () => {
     await page.goto(`${BASE}/`);
     const hosts = await page.locator('a[href^="http"]').evaluateAll((l) => [...new Set(l.map((a) => new URL(a.href).host))]);
-    for (const h of hosts) assert.ok(BLOG_HOSTS.has(h) || h === 'choinkue.github.io', h);
+    for (const h of hosts) assert.ok(CHANNEL_HOSTS.has(h) || h === 'choinkue.github.io', h);
+    assert.equal(await page.locator('a[href*="tistory"]').count(), 0, '구 티스토리 링크 없음');
   });
-  await test('CTA 클릭 시 새 탭으로 행정머니 이동(모킹)', async () => {
-    await page.goto(`${BASE}/#tax-saver`);
-    await page.waitForSelector('#panel-tax-saver:not([hidden])');
-    const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#panel-tax-saver .cta-main')]);
-    assert.equal(popup.url(), 'https://invest-join.tistory.com/entry/pension-savings-irp-900-dec31');
+  await test('채널 카드 클릭 시 새 탭으로 행정머니 유튜브 이동(모킹)', async () => {
+    await page.goto(`${BASE}/`);
+    const [popup] = await Promise.all([context.waitForEvent('page'), page.click('.blog-card')]);
+    assert.equal(popup.url(), CHANNEL_URL);
     await popup.close();
   });
   await context.close();
@@ -324,14 +323,15 @@ console.log('\n[독립 계산기 페이지 (SEO 랜딩) — 8종]');
   const { context, newPage, errors } = await newCtx();
   const page = await newPage();
   for (const c of calcs) {
-    await test(`/${c.id}/: h1·정적 FAQ·금융 면책·CTA·${c.widget.local ? '자체 위젯 iframe' : '외부 위젯 iframe'}`, async () => {
+    await test(`/${c.id}/: h1·정적 FAQ·금융 면책·채널 메뉴·${c.widget.local ? '자체 위젯 iframe' : '외부 위젯 iframe'}`, async () => {
       await page.goto(`${BASE}/${c.id}/`);
       assert.equal((await page.locator('h1').innerText()).trim(), c.title);
       assert.equal(await page.locator('h1').count(), 1);
       assert.equal(await page.locator('.faq details').count(), c.faq.length);
       assert.equal(await page.locator('.faq details:visible').count(), c.faq.length, 'FAQ가 JS 없이도 보임');
       assert.equal(await page.locator('.disclaimer').isVisible(), true);
-      assert.equal(await page.locator('.cta .cta-main').getAttribute('href'), c.cta.url);
+      assert.equal(await page.locator('.cta').count(), 0, '구 블로그 CTA 없음');
+      assert.equal(await page.locator('.top-links a').getAttribute('href'), CHANNEL_URL);
       assert.equal(await page.getAttribute('link[rel=canonical]', 'href'), `https://choinkue.github.io/calculator-hub/${c.id}/`);
       assert.equal(await page.getAttribute(`.switcher [data-sw=${c.id}]`, 'aria-current'), 'page');
       const f = page.locator('iframe.frame');
@@ -406,7 +406,7 @@ console.log('\n[4060 눈높이 — 큰 글씨·큰 터치 영역]');
     }
     await page.goto(`${BASE}/#salary`);
     await page.waitForSelector('#panel-salary:not([hidden])');
-    for (const sel of ['.switcher a', '.faq summary', '.cta-main', '.links a', '.open-new']) {
+    for (const sel of ['.switcher a', '.faq summary', '.open-new']) {
       for (const h of await page.locator(`#calc-view ${sel}:visible`).evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height))) assert.ok(h >= 48, `${sel} 높이 ${h}`);
     }
   });

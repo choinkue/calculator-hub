@@ -3,7 +3,7 @@
 **4060 눈높이 투자·세금·노후자금 실수령액 계산기 8종**을 한곳에 모은 정적 웹앱입니다.
 복잡한 세금과 이자를 숫자만 넣으면 바로 계산하고, 회원가입·입력값 저장 없이 무료로 씁니다.
 빌드 도구 없이 Node 스크립트 하나로 `dist/`를 만들고 GitHub Pages로 배포합니다.
-광고·제휴 슬롯은 **기본으로 꺼져 있어** 화면에 아무것도 나오지 않고([설정 방법](#광고제휴-켜기-기본값-꺼짐)), 현재 CTA는 「행정머니」 티스토리 블로그의 관련 글 링크뿐입니다.
+광고·제휴 슬롯은 **기본으로 꺼져 있어** 화면에 아무것도 나오지 않고([설정 방법](#광고제휴-켜기-기본값-꺼짐)), 외부로 나가는 링크는 행정머니 유튜브 채널(`@moneylab4050`)과 퇴직 시뮬레이터뿐입니다.
 
 | # | 계산기 | 분류 | 해시 | 위젯 |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ npm run build                        # data/*.json → dist/
 npm run serve                        # http://127.0.0.1:4173/
 npm test                             # 광고 끈 build + 정적 검증 + SEO·링크 + 광고 플래그 + Playwright E2E
 npm run check:release                # 배포용 build(설정 반영) + SEO·sitemap·깨진 링크 점검
-npm run check:live                   # 실제 위젯·블로그 링크 200 확인 (네트워크 필요)
+npm run check:live                   # 실제 위젯·유튜브 채널 200 확인 (네트워크 필요)
 npm run og                           # OG 이미지(assets/og.png) 재생성
 ```
 
@@ -77,8 +77,8 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 
 ## 구조
 
-- `data/calculators.json` — 계산기 8종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
-- `data/site.json` — 사이트 주소, 정체성 문구(제목·부제·3단계·신뢰 배지), 법령 기준일, 금융 면책.
+- `data/calculators.json` — 계산기 8종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·다음 계산·추천 계산기·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
+- `data/site.json` — 사이트 주소, 정체성 문구(제목·부제·3단계·신뢰 배지), 법령 기준일, 금융 면책, 행정머니 유튜브 채널(`blogs.invest`).
 - `scripts/build.mjs` — 정적 HTML(허브 + 계산기별 독립 페이지 + 내려간 경로 안내 + 404), robots.txt, llms.txt, llms-full.txt, sitemap.xml 생성.
 - `data/monetization.json`, `scripts/monetization.mjs` — 광고·제휴 플래그와 슬롯 컴포넌트.
 - `assets/` — CSS, JS(해시 라우팅·iframe 높이 자동 조절), favicon, OG 이미지.
@@ -96,7 +96,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 ## 운영 방법
 
 - **기준일·세율 갱신**: 위젯 쪽 설정을 바꾼 뒤 `data/calculators.json`의 `asOf`·`formula`·`faq` 숫자와 `data/site.json`의 `asOf`·`asOfLabel`을 같이 갱신하세요(두 곳이 어긋나면 AI 검색에 낡은 숫자가 인용됩니다).
-- **블로그 글 링크 교체**: `data/calculators.json`의 `cta.url`, `cta.more`만 바꾸면 됩니다. 정적 테스트가 모든 CTA가 `invest-join.tistory.com`(행정머니)인지 검사합니다.
+- **행정머니 채널 링크**: `data/site.json`의 `blogs.invest`(유튜브 `@moneylab4050`, `name`·`handle`·`url`·`tagline`)가 헤더 메뉴·푸터·홈 채널 카드·JSON-LD·llms.txt에 쓰입니다. 2026-12-27 구 티스토리(`invest-join.tistory.com`) 블로그 글 CTA·실측 DB 링크는 제거했습니다. 정적 테스트가 외부 링크 호스트(위젯·유튜브 채널)와 구 티스토리 링크 0건을 검사합니다.
 - **검색 제목·설명**: 계산기별 `seoTitle`(45자 이하)·`seoDescription`(110자 이하), 허브는 `data/site.json`의 같은 이름 필드입니다. 페이지끼리 겹치면 테스트가 실패합니다.
 - **함께 쓰면 좋은 계산기**: 각 계산기의 `related`에 id 4개를 적습니다(편집 기준 추천이며 이용 통계 기반이 아닙니다).
 - **가족·지인에게 보내기(공유)**: 허브 홈과 모든 계산기 패널의 `.share-box` 버튼이 `navigator.share`(Web Share API)로 제목·핵심 설명·현재 주소를 공유하고, 지원하지 않는 브라우저(PC 등)에서는 클립보드로 복사한 뒤 "복사했습니다" 피드백을 보여 줍니다(`assets/js/app.js`). 카카오 SDK·외부 스크립트·앱 키는 쓰지 않습니다.
@@ -176,15 +176,15 @@ GA4에는 유입 귀속(`first_*`·`last_*`·`visit_count`)이 함께 갑니다.
 - 광고(애드센스)를 켠 빌드에는 CSP를 넣지 않습니다(애드센스는 도메인 허용 목록 방식 CSP를 지원하지 않음).
 - **다음 계산·많이 찾는 순서**: `data/calculators.json`의 `next`(2개), `data/site.json`의 `popular`. 둘 다 편집 기준이며 이용 통계가 아닙니다.
 
-## SEO·GEO 구성 (티스토리 AI 크롤러 차단 우회)
+## SEO·GEO 구성
 
-티스토리 robots.txt는 GPTBot·ClaudeBot·PerplexityBot 등을 막고 있어, 블로그 본문은 AI 검색에 잘 인용되지 않습니다. 이 허브는 계산 공식·기준·FAQ·블로그 출처를 **자체 정적 HTML과 llms.txt**로 공개해 AI가 읽을 수 있게 하고, 답변에서 블로그 글로 되돌아가는 링크(출처)를 제공합니다.
+계산 공식·기준·FAQ를 **자체 정적 HTML과 llms.txt**로 공개해 검색 엔진과 AI가 읽을 수 있게 하고, 답변에서 계산기 페이지로 되돌아가는 링크를 제공합니다.
 
 - `robots.txt` — 모든 검색·AI 크롤러 허용 + Sitemap 지시자
-- `llms.txt` / `llms-full.txt` — 계산기별 요약·추천 대상·URL·공식·질문 예시·블로그 출처 / FAQ 전문
+- `llms.txt` / `llms-full.txt` — 계산기별 요약·추천 대상·URL·공식·질문 예시·함께 쓰면 좋은 계산기 / FAQ 전문
 - `sitemap.xml` — 허브 + 계산기 8종 페이지(내려간 경로·noindex 페이지는 제외)
 - JSON-LD — 허브: WebSite·WebApplication·ItemList·FAQPage(4문항) / 계산기별: WebApplication·FAQPage·BreadcrumbList (FAQPage는 화면에 보이는 FAQ와 1:1 일치)
-- 모든 FAQ·공식·CTA는 **JS 없이도 읽히는 정적 HTML**입니다. 해시(`#gold-tax`)는 색인되지 않으므로 계산기별 독립 페이지(`/gold-tax/`)가 검색·AI용 진입점이고, 카드 링크의 `href`도 이 페이지를 가리킵니다(JS가 있으면 해시 라우팅으로 부드럽게 전환).
+- 모든 FAQ·공식·추천 링크는 **JS 없이도 읽히는 정적 HTML**입니다. 해시(`#gold-tax`)는 색인되지 않으므로 계산기별 독립 페이지(`/gold-tax/`)가 검색·AI용 진입점이고, 카드 링크의 `href`도 이 페이지를 가리킵니다(JS가 있으면 해시 라우팅으로 부드럽게 전환).
 
 > **주의 — robots.txt 위치**: 크롤러는 호스트 루트(`https://choinkue.github.io/robots.txt`)의 파일만 읽습니다. 프로젝트 사이트(`/calculator-hub/`)의 robots.txt는 크롤러가 참조하지 않습니다. `dist/robots.txt` 내용을 사용자 사이트 루트에 복사하거나 커스텀 도메인을 연결하면 명시적으로 허용 선언을 할 수 있습니다. `llms.txt`는 이 경로 그대로 유효합니다.
 
@@ -192,10 +192,6 @@ GA4에는 유입 귀속(`first_*`·`last_*`·`visit_count`)이 함께 갑니다.
 
 모든 계산기는 일반 정보 제공용 참고 도구이며 투자·세무 자문이 아닙니다. 세율·공제 한도·수수료는 2026년 12월 확인 기준 가정값이며 법령 개정과 개인 상황에 따라 달라질 수 있습니다.
 
-## 📌 행정머니 실측 DB·해설
+## 📌 행정머니 채널
 
-- [업비트 입출금 중단 162건 — 재개까지 중앙값 22시간이었습니다](https://invest-join.tistory.com/entry/upbit-deposit-halt-162-cases-12hour-block)
-- [코인 유의종목 30일 버티기, 지금은 통하지 않습니다](https://invest-join.tistory.com/entry/delisting-review-window-by-exchange)
-- [코인 거래 세금 2029년 — 2027년, 2029년, 2030년에 각각 벌어지는 일](https://invest-join.tistory.com/entry/coin-tax-2029-2027-reporting-timeline)
-- [연금저축 900만원, 148만원 되는 배분](https://invest-join.tistory.com/entry/pension-savings-irp-900-dec31)
-- [KRX 금현물 계좌, 부가세 0원 조건](https://invest-join.tistory.com/entry/krx-gold-spot-1g-account)
+- 유튜브: [@moneylab4050](https://www.youtube.com/@moneylab4050)

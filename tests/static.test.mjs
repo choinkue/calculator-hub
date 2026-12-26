@@ -37,7 +37,8 @@ const pages = ['index.html', ...IDS.map((i) => `${i}/index.html`)];
 const BANNED = /쿠팡|제휴|파트너스|대가성|affiliate|sponsored|rel="sponsored"|표시광고법|광고\s*수수료/i;
 // 2026-12-20 개편으로 허브에서 완전히 분리한 주제(내과·건강 블로그 / 문서·이미지 도구) — 노출 0건이어야 한다.
 const REMOVED_TOPIC = /내과|건강노트|health-liver|health-checkup|medical-cost|hira-price|text-counter|image-tools|글자수|원고지|이미지\s*(압축|변환|리사이즈|용량)|이미지 도구/;
-const ALLOWED_HOSTS = new Set(['choinkue.github.io', 'invest-join.tistory.com']);
+const ALLOWED_HOSTS = new Set(['choinkue.github.io', 'www.youtube.com']);
+const CHANNEL_URL = 'https://www.youtube.com/@moneylab4050';
 
 function ldBlocks(html) {
   return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
@@ -159,22 +160,22 @@ test('lastmod 가 YYYY-MM-DD', () => {
 console.log('\n[llms.txt / llms-full.txt]');
 const llms = read('llms.txt');
 const llmsFull = read('llms-full.txt');
-test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션(세금·절세 / 월급·대출 / 블로그 출처 / Optional)', () => {
+test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션(세금·절세 / 월급·대출 / 행정머니 채널 / Optional)', () => {
   assert.match(llms, /^# 계산기 허브\n\n> .+/);
-  for (const h of ['## 세금·절세 계산기', '## 월급·연금·대출 계산기', '## 블로그 출처', '## Optional']) assert.ok(llms.includes(h), h);
+  for (const h of ['## 세금·절세 계산기', '## 월급·연금·대출 계산기', '## 행정머니 채널', '## Optional']) assert.ok(llms.includes(h), h);
   assert.ok(!llms.includes('건강·의료비'));
 });
-test('8종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·블로그 출처 포함', () => {
+test('8종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·함께 쓰면 좋은 계산기 포함', () => {
   for (const c of calcs) {
     assert.ok(llms.includes(`### [${c.title}](${SITE_URL}${c.id}/)`), `${c.id} 제목/URL`);
     assert.ok(llms.includes(c.summary), `${c.id} 요약`);
     assert.ok(llms.includes(c.forWho), `${c.id} 추천 대상`);
     for (const f of c.formula) assert.ok(llms.includes(f), `${c.id} 공식`);
     for (const q of c.questions) assert.ok(llms.includes(q), `${c.id} 질문 예시`);
-    assert.ok(llms.includes(c.cta.url), `${c.id} 블로그 출처`);
+    for (const r of c.related) assert.ok(llms.includes(`(${SITE_URL}${r}/)`), `${c.id} 함께 쓰면 좋은 계산기 ${r}`);
     assert.ok(llms.includes(`${SITE_URL}#${c.id}`), `${c.id} 허브 해시 URL`);
   }
-  assert.ok(llms.includes('https://invest-join.tistory.com'));
+  assert.ok(llms.includes(CHANNEL_URL));
 });
 test('llms-full.txt 에 모든 FAQ 질문·답변 포함', () => {
   for (const c of calcs) for (const f of c.faq) { assert.ok(llmsFull.includes(f.q), f.q); assert.ok(llmsFull.includes(f.a), f.a.slice(0, 20)); }
@@ -261,22 +262,26 @@ test('허브 HTML 에 8개 패널·8개 카드·추천 대상·사용 3단계·F
   assert.equal((html.match(/<details>/g) || []).length, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
   assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 8종 목록)');
 });
-test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 블로그 링크는 행정머니 하나뿐', () => {
+test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 외부 링크는 행정머니 유튜브·퇴직 시뮬레이터뿐', () => {
   const html = read('index.html');
   for (const t of ['투자·세금·노후자금 실수령액 계산기', '숫자만 넣으면 바로 계산됩니다', '회원가입 없음', '내 브라우저에만 저장', '2026·2027년 기준 표시', site.lawBasis]) assert.ok(html.includes(t), t);
   const home = html.slice(html.indexOf('id="home-view"'), html.indexOf('id="calc-view"'));
-  const blogs = [...home.matchAll(/href="(https:\/\/invest-join\.tistory\.com[^"]*)"/g)];
-  assert.ok(blogs.length >= 1);
+  const external = [...home.matchAll(/href="(https:\/\/[^"]+)"/g)].map((m) => new URL(m[1])).filter((u) => !u.href.startsWith(SITE_URL));
+  assert.ok(external.length >= 1);
+  for (const u of external) assert.ok(u.host === 'www.youtube.com' || u.host === 'choinkue.github.io', u.href);
+  assert.ok(external.some((u) => u.href === CHANNEL_URL), '유튜브 채널 링크');
+  assert.doesNotMatch(home, /invest-join|tistory/i);
   assert.doesNotMatch(home, /health-liver|내과|건강노트/);
 });
-test('각 패널에 금융 면책(role=note), CTA(행정머니 링크), FAQ, 계산 방식, 쉬운 설명이 있음', () => {
+test('각 패널에 금융 면책(role=note), FAQ, 계산 방식, 쉬운 설명이 있음(구 블로그 CTA 없음)', () => {
   const html = read('index.html');
   for (const c of calcs) {
     const start = html.indexOf(`id="panel-${c.id}"`);
     const end = html.indexOf('</article>', start);
     const panel = html.slice(start, end);
     assert.ok(panel.includes('class="block disclaimer finance" role="note"'), `${c.id} 면책`);
-    assert.ok(panel.includes(`class="btn btn-primary cta-main" href="${c.cta.url}"`), `${c.id} CTA`);
+    assert.ok(!panel.includes('class="block cta"'), `${c.id} 구 블로그 CTA 없음`);
+    assert.doesNotMatch(panel, /tistory/i, `${c.id} 구 티스토리 링크 없음`);
     assert.ok(panel.includes('class="block faq"') && panel.includes('class="block how"'), `${c.id} FAQ/공식`);
     assert.ok(panel.includes('투자·세금 정보 안내'), `${c.id} 면책 종류`);
     assert.ok(panel.includes('이런 분께 추천해요'), `${c.id} 추천 대상`);
@@ -361,20 +366,30 @@ test('계산기마다 다음 계산 2개(자기 자신 아님), 많이 찾는 �
 });
 
 console.log('\n[링크 무결성]');
-test('외부 링크는 위젯·행정머니 호스트만, 블로그 링크는 target=_blank + rel=noopener', () => {
+test('외부 링크는 위젯·유튜브 채널·퇴직 시뮬레이터 호스트만, 새 창 링크는 target=_blank + rel=noopener', () => {
   for (const p of pages) {
     const html = read(p);
     for (const m of html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/g)) {
       const host = new URL(m[1]).host;
       assert.ok(ALLOWED_HOSTS.has(host), `${p}: 허용되지 않은 외부 링크 ${m[1]}`);
-      if (host.endsWith('tistory.com')) assert.ok(/target="_blank" rel="noopener"/.test(m[0]), `${p}: rel 누락 ${m[1]}`);
+      assert.ok(/target="_blank"/.test(m[0]) && /rel="noopener/.test(m[0]), `${p}: 새 창·rel 누락 ${m[1]}`);
       assert.ok(!/nofollow|sponsored|ugc/.test(m[0]), `${p}: nofollow/sponsored 금지 ${m[1]}`);
     }
   }
 });
-test('모든 계산기 CTA 블로그가 행정머니(invest-join.tistory.com)', () => {
+test('구 티스토리(행정머니 블로그) 링크·도메인 0건 — 구 외부 유입구 제거', () => {
   for (const c of calcs) {
-    for (const u of [c.cta.url, ...c.cta.more.map((m) => m.url)]) assert.equal(new URL(u).host, 'invest-join.tistory.com', `${c.id}: ${u}`);
+    assert.equal(c.cta, undefined, `${c.id}: cta 잔존`);
+    assert.equal(c.blog, 'invest', c.id);
+  }
+  assert.equal(site.research, undefined, 'site.research 잔존');
+  assert.equal(site.blogs.invest.url, CHANNEL_URL);
+  assert.equal(site.blogs.invest.handle, '@moneylab4050');
+  for (const f of readdirSync(DIST, { recursive: true }).map(String).filter((x) => /\.(html|txt|js|json|xml|css)$/.test(x))) {
+    assert.doesNotMatch(read(f), /invest-join\.tistory\.com|tistory\.com/i, f);
+  }
+  for (const f of ['data/calculators.json', 'data/site.json', 'scripts/build.mjs']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /invest-join\.tistory\.com/, f);
   }
 });
 test('내부 상대 링크·자산이 모두 dist 에 존재', () => {
@@ -641,13 +656,13 @@ test('신규 위젯은 확정 전 사항을 화면에 밝힘', () => {
   assert.match(read('assets/tools/jeonse-loan/widget.html'), /70%는 대출 한도가 아니에요/);
 });
 
-test('행정머니 실측 DB 링크 3개는 홈 푸터에만, nofollow 없이 노출', () => {
-  assert.equal(site.research.links.length, 3);
-  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
-  for (const l of site.research.links) {
-    assert.ok(home.includes(`<a href="${l.url}" target="_blank" rel="noopener">${l.title}</a>`), l.url);
-    for (const c of calcs) assert.ok(!readFileSync(join(DIST, c.id, 'index.html'), 'utf8').includes(l.url), `${c.id}: ${l.url}`);
-  }
+test('홈 푸터 링크는 행정머니 유튜브 채널 + llms.txt·sitemap.xml 뿐(구 실측 DB 링크 제거)', () => {
+  const home = read('index.html');
+  const foot = home.slice(home.indexOf('<footer class="foot">'), home.indexOf('</footer>'));
+  assert.ok(foot.includes(`<a href="${CHANNEL_URL}" target="_blank" rel="noopener">행정머니 유튜브</a>`));
+  assert.match(foot, /href="llms\.txt"/);
+  assert.match(foot, /href="sitemap\.xml"/);
+  assert.doesNotMatch(foot, /tistory|실측 DB/i);
 });
 
 console.log('\n[증여세 계산]');

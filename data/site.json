@@ -52,8 +52,9 @@
   "blogs": {
     "invest": {
       "name": "행정머니",
-      "url": "https://invest-join.tistory.com",
-      "tagline": "세금·계좌·ETF를 숫자로 풀어쓰는 투자 블로그"
+      "handle": "@moneylab4050",
+      "url": "https://www.youtube.com/@moneylab4050",
+      "tagline": "세금·연금·생활 행정을 숫자로 정리한 유튜브 채널"
     }
   },
   "categories": [
@@ -74,14 +75,6 @@
     "finance": "이 계산기는 일반 정보 제공과 참고를 위한 도구이며 투자·세무 자문이 아닙니다. 세율·공제 한도·수수료는 2026년 12월 기준 가정값이고 법령 개정이나 개인 상황(다른 소득, 다른 계좌, 증권사 조건)에 따라 실제 결과와 달라질 수 있습니다. 중요한 결정 전에는 국세청 홈택스, 해당 금융회사, 세무 전문가를 통해 확인하세요. 투자 판단과 그 결과의 책임은 이용자 본인에게 있습니다."
   },
   "privacy": "입력한 숫자는 내 브라우저 안에서만 계산되고 최근 입력값은 이 브라우저에만 기억해 두었다가 다음에 그대로 불러옵니다(서버 전송 없음, ‘새로 입력’으로 언제든 지울 수 있음). 회원가입도 필요 없습니다.",
-  "research": {
-    "label": "행정머니 실측 DB",
-    "links": [
-      { "title": "업비트 입출금 중단 162건 — 재개까지 중앙값 22시간이었습니다", "url": "https://invest-join.tistory.com/entry/upbit-deposit-halt-162-cases-12hour-block" },
-      { "title": "코인 유의종목 30일 버티기, 지금은 통하지 않습니다", "url": "https://invest-join.tistory.com/entry/delisting-review-window-by-exchange" },
-      { "title": "코인 거래 세금 2029년 — 2027년, 2029년, 2030년에 각각 벌어지는 일", "url": "https://invest-join.tistory.com/entry/coin-tax-2029-2027-reporting-timeline" }
-    ]
-  },
   "partner": {
     "kicker": "함께 쓰면 좋은 계산기",
     "title": "2027 퇴직 후 건강보험·국민연금 통합 계산기",

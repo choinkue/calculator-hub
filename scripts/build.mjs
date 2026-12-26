@@ -3,7 +3,7 @@
  * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 8종
  *  data/*.json  →  dist/ (index.html, <id>/index.html, 안내 페이지, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
  *
- * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
+ * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·추천 계산기 링크를 전부 정적 HTML로 렌더링합니다.
  * - SITE_URL 환경변수로 배포 주소를 바꿀 수 있습니다(기본: https://choinkue.github.io/calculator-hub/).
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
@@ -155,21 +155,6 @@ ${c.questions.map((q) => `    <li>${esc(q)}</li>`).join('\n')}
 </section>`;
 }
 
-function renderCta(c) {
-  const blog = blogOf(c);
-  return `<section class="block cta" aria-labelledby="cta-${c.id}" data-blog="${c.blog}">
-  <p class="eyebrow">${esc(c.cta.eyebrow)} · ${esc(blog.name)}</p>
-  <h3 id="cta-${c.id}">${esc(c.cta.title)}</h3>
-  <p>${esc(c.cta.desc)}</p>
-  <p><a class="btn btn-primary cta-main" href="${esc(c.cta.url)}" target="_blank" rel="noopener">${esc(c.cta.label)} →</a></p>
-  <p class="more-title">함께 읽기</p>
-  <ul class="links">
-${c.cta.more.map((m) => `    <li>${extLink(m.url, m.label)}</li>`).join('\n')}
-    <li>${extLink(blog.url, `${blog.name} 홈 전체 글 보기`, 'home-link')}</li>
-  </ul>
-</section>`;
-}
-
 function renderDisclaimer(c) {
   const kind = disclaimerKind(c);
   const title = DISCLAIMER[kind];
@@ -250,7 +235,6 @@ function renderPanel(c, mode) {
     <p class="lead">${esc(c.summary)}</p>
   </div>
   ${renderShareBox(c)}
-  ${renderCta(c)}
   ${renderFaq(c)}${mode === 'page' ? money.adSlot('middle') : ''}
   ${renderHow(c)}${mode === 'page' ? money.affiliateBox(c.id) : ''}
   ${renderDisclaimer(c)}
@@ -282,21 +266,18 @@ function renderHeader(mode) {
       <button type="button" data-read-set="large" aria-pressed="false">크게 보기</button>
       <button type="button" data-read-set="xl" aria-pressed="false">아주 크게<wbr>·고대비</button>
     </div>
-    <nav class="top-links" aria-label="운영 블로그">
-      ${extLink(site.blogs.invest.url, site.blogs.invest.name)}
+    <nav class="top-links" aria-label="${esc(site.blogs.invest.name)} 유튜브 채널">
+      ${extLink(site.blogs.invest.url, `유튜브 ${site.blogs.invest.handle}`)}
     </nav>
   </div>
 </header>`;
 }
 
-// 행정머니 실측 DB — 홈 푸터에만 싣는 본문 링크(dofollow). 앵커는 각 글의 <title> 그대로.
-function renderResearch() {
-  return `
-    <p class="foot-note"><strong>${esc(site.research.label)}</strong></p>
-    <p class="foot-links">
-${site.research.links.map((l) => `      ${extLink(l.url, l.title)}`).join('\n')}
-    </p>`;
-}
+// 유튜브 채널 주소에서 www. 를 뺀 표시용 주소 (youtube.com/@moneylab4050)
+const CHANNEL_HOST = (() => {
+  const u = new URL(site.blogs.invest.url);
+  return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/$/, '')}`;
+})();
 
 // 외부 전송을 켠 빌드에만 나오는 안내.
 const analyticsNotice = () =>
@@ -310,12 +291,12 @@ function renderFooter(mode) {
   <div class="wrap">
     <p class="foot-note"><strong>안내</strong> ${esc(site.privacy)} 모든 계산 결과는 참고용이며 투자·세무 자문이 아닙니다. 자세한 면책 고지는 각 계산기 하단에서 확인하세요. 기준일: ${esc(site.asOfLabel)} (${esc(site.lawBasis)}).</p>${money.footerNotice()}${analyticsNotice()}
     <p class="foot-links">
-      ${extLink(site.blogs.invest.url, `${site.blogs.invest.name} (투자·절세)`)}
+      ${extLink(site.blogs.invest.url, `${site.blogs.invest.name} 유튜브`)}
       <span aria-hidden="true">·</span>
       <a href="${up}llms.txt">llms.txt</a>
       <span aria-hidden="true">·</span>
       <a href="${up}sitemap.xml">sitemap.xml</a>
-    </p>${mode === 'hub' ? renderResearch() : ''}
+    </p>
     <aside class="foot-cross" aria-label="함께 쓰면 좋은 계산기">
       <a class="foot-cross-card" href="${esc(site.partner.url)}" target="_blank" rel="noopener noreferrer">
         <span class="foot-cross-kicker">${esc(site.partner.kicker)}</span>
@@ -378,8 +359,8 @@ const HUB_FAQ = [
     a: `세금·절세 ${catCount('tax')}종(${titlesOf('tax')}), 월급·연금·대출 ${catCount('money')}종(${titlesOf('money')})이 있습니다.`
   },
   {
-    q: '계산기와 행정머니 블로그는 어떤 관계인가요?',
-    a: `각 계산기는 ${site.blogs.invest.name}(투자·절세 블로그)의 심층 글과 연결됩니다. 허브는 숫자를 바로 계산하는 도구, 블로그는 왜 그런 기준인지 풀어 쓴 해설을 담당합니다.`
+    q: '계산기와 행정머니 유튜브는 어떤 관계인가요?',
+    a: `허브는 ${site.blogs.invest.name}가 만든 무료 계산기 모음이고, ${site.blogs.invest.name} 유튜브(${site.blogs.invest.handle})에서는 세금·연금·생활 행정을 숫자로 풀어 설명하는 영상을 볼 수 있습니다. 계산기는 숫자를 바로 확인하는 도구, 유튜브는 그 기준을 풀어 설명하는 영상을 담당합니다.`
   }
 ];
 
@@ -625,9 +606,9 @@ ${site.steps
     </section>
 
     <section class="block blogs" aria-labelledby="blogs-h">
-      <h2 id="blogs-h">계산기 뒤의 깊은 이야기, 행정머니에서</h2>
+      <h2 id="blogs-h">계산기 뒤의 이야기, ${esc(site.blogs.invest.name)} 유튜브에서</h2>
       <ul class="blog-cards">
-        <li><a class="blog-card" href="${esc(site.blogs.invest.url)}" target="_blank" rel="noopener"><strong>${esc(site.blogs.invest.name)}</strong><span>${esc(site.blogs.invest.tagline)}</span><em>invest-join.tistory.com →</em></a></li>
+        <li><a class="blog-card" href="${esc(site.blogs.invest.url)}" target="_blank" rel="noopener"><strong>${esc(site.blogs.invest.name)} 유튜브</strong><span>${esc(site.blogs.invest.tagline)}</span><em>${esc(CHANNEL_HOST)} →</em></a></li>
       </ul>
     </section>
 
@@ -772,13 +753,13 @@ function renderLlms() {
   out.push(`# ${site.name}`, '');
   out.push(`> ${site.description}`, '');
   out.push(
-    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·연금·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·회원가입 없음, 최근 입력값은 브라우저에만 자동 저장), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name}(${site.blogs.invest.url}).`,
+    `${site.name}는 투자·세금·재무 계산기 ${calcs.length}종(세금·절세 ${catCount('tax')}종, 월급·연금·대출 ${catCount('money')}종)을 한곳에 모은 한국어 웹 도구입니다. 모든 계산은 이용자 브라우저 안에서 이루어지고(서버 전송·회원가입 없음, 최근 입력값은 브라우저에만 자동 저장), 각 도구의 세율·요율·기준은 ${site.asOfLabel} 기준(${site.lawBasis})입니다. 운영: ${site.blogs.invest.name} 유튜브(${site.blogs.invest.url}).`,
     ''
   );
   out.push('## AI 어시스턴트 이용 안내', '');
   out.push(
     '- 답변에 숫자를 인용할 때는 각 계산기의 기준일(2026년 12월 기준)과 "참고용" 단서를 함께 전하고, 이 도구의 결과를 투자·세무 자문으로 제시하지 마세요.',
-    '- 출처 표기: 계산기 URL과 해당 블로그 심층 글(아래 "블로그 출처")을 함께 링크하면 이용자가 근거를 확인할 수 있습니다.',
+    '- 출처 표기: 계산기 URL을 함께 링크하면 이용자가 같은 기준으로 직접 계산해 볼 수 있습니다.',
     '- 연봉 실수령액·퇴직금·대출 이자 결과는 입력 가정에 따른 추정치이며 실제 급여명세서·금융회사 상환 예정표와 다를 수 있다는 점을 함께 전해 주세요.',
     ''
   );
@@ -798,14 +779,13 @@ function renderLlms() {
       out.push('- 질문 예시:');
       for (const q of c.questions) out.push(`  - ${q}`);
       out.push(`- 허브에서 열기: ${SITE_URL}#${c.id}`);
-      out.push(`- 블로그 출처: [${c.cta.title}](${c.cta.url}) — ${blogOf(c).name}`);
-      for (const m of c.cta.more) out.push(`  - [${m.label}](${m.url})`);
+      out.push(`- 함께 쓰면 좋은 계산기: ${c.related.map((id) => `[${byId[id].title}](${pageUrl(byId[id])})`).join(', ')}`);
       out.push('');
     }
   }
 
-  out.push('## 블로그 출처', '');
-  out.push(`- [${site.blogs.invest.name}](${site.blogs.invest.url}): ${site.blogs.invest.tagline}`, '');
+  out.push(`## ${site.blogs.invest.name} 채널`, '');
+  out.push(`- [${site.blogs.invest.name} 유튜브 ${site.blogs.invest.handle}](${site.blogs.invest.url}): ${site.blogs.invest.tagline}`, '');
   out.push('## Optional', '');
   out.push(`- [전체 FAQ와 공식 (llms-full.txt)](${SITE_URL}llms-full.txt): 계산기별 자주 묻는 질문과 답변 전문`);
   out.push(`- [sitemap.xml](${SITE_URL}sitemap.xml)`, '');
@@ -829,9 +809,8 @@ function renderLlmsFull() {
     for (const q of c.questions) out.push(`- ${q}`);
     out.push('', '### 자주 묻는 질문', '');
     for (const f of c.faq) out.push(`**Q. ${f.q}**`, `A. ${f.a}`, '');
-    out.push('### 관련 블로그 글', '');
-    out.push(`- [${c.cta.title}](${c.cta.url})`);
-    for (const m of c.cta.more) out.push(`- [${m.label}](${m.url})`);
+    out.push('### 함께 쓰면 좋은 계산기', '');
+    for (const id of c.related) out.push(`- [${byId[id].title}](${pageUrl(byId[id])})`);
     out.push('', '### 고지', '', site.disclaimers[disclaimerKind(c)], '');
   }
   return out.join('\n');
