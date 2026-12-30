@@ -205,3 +205,10 @@ html[data-read="xl"] .stat.hero dd { font-size: 2.3rem; }
 html[data-read="xl"] .stepper input { padding-left: 4px; padding-right: 4px; }
 
 @media (prefers-reduced-motion: reduce) { .bar-track > i { transition: none; } }
+
+/* 직각 위젯(신규 계산기 5종) — 모서리 토큰과 고정 반경을 모두 0으로 */
+body.sharp, body.sharp *, body.sharp *::before, body.sharp *::after { border-radius: 0 !important; }
+/* 390px 에서 계산 내역의 금액이 잘리지 않게 항목 이름은 줄바꿈 */
+body.sharp #t-rows { table-layout: auto; }
+body.sharp #t-rows :is(th, td) { padding: 10px 8px; }
+body.sharp #t-rows :is(th, td):first-child { white-space: normal; }

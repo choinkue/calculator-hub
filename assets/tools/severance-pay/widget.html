@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>퇴직금 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
+</head>
+<body class="tool sharp">
+<main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">내 퇴직금, 얼마를 받아야 할까요?</h2>
+    <p class="calc-q">최근 3개월 급여와 근무 기간을 넣어 주세요. <b>2026년 기준(현행)</b></p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="y5">월 300만 · 5년</button></li>
+    <li><button type="button" class="example-chip" data-example="y10">월 400만 · 10년 · 상여</button></li>
+  </ul>
+
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 숫자를 넣어 주세요</h2>
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+        <div class="field">
+          <label for="start">입사일</label>
+          <input id="start" type="date" value="2021-01-01">
+        </div>
+        <div class="field">
+          <label for="end">퇴사일 (마지막 근무일)</label>
+          <input id="end" type="date" value="2025-12-31">
+        </div>
+        <div class="field">
+          <label for="m1">퇴직 전 1번째 달 급여 (만원, 세전)</label>
+          <input id="m1" type="number" inputmode="numeric" min="0" step="10" value="300">
+        </div>
+        <div class="field">
+          <label for="m2">퇴직 전 2번째 달 급여 (만원)</label>
+          <input id="m2" type="number" inputmode="numeric" min="0" step="10" value="300">
+        </div>
+        <div class="field">
+          <label for="m3">퇴직 전 3번째 달 급여 (만원)</label>
+          <input id="m3" type="number" inputmode="numeric" min="0" step="10" value="300">
+        </div>
+        <div class="field">
+          <label for="bonus">최근 1년 상여금 (만원)</label>
+          <input id="bonus" type="number" inputmode="numeric" min="0" step="10" value="0">
+        </div>
+        <div class="field">
+          <label for="leave">최근 1년 연차수당 (만원)</label>
+          <input id="leave" type="number" inputmode="numeric" min="0" step="10" value="0">
+        </div>
+        <div class="field">
+          <label for="ordinary">1일 통상임금 (원, 모르면 0)</label>
+          <input id="ordinary" type="number" inputmode="numeric" min="0" step="1000" value="0">
+          <small>평균임금보다 크면 통상임금으로 계산해요.</small>
+        </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="weekly15" checked> 4주 평균 1주 15시간 이상 일했어요</label>
+    <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
+  </form>
+
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
+  <div id="res" aria-live="polite">
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-label">예상 퇴직금 (세금 떼기 전)</dt><dd id="o-main">0원</dd></div></dl>
+      <p class="result-line" id="o-line"></p>
+      <button type="button" class="btn copy" id="copy">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp" hidden></div>
+    <dl class="tiles">
+      <div class="tile"><dt>재직일수</dt><dd id="o-days">-</dd></div>
+      <div class="tile"><dt>1일 평균(통상)임금</dt><dd id="o-daily">-</dd></div>
+      <div class="tile"><dt>세후 수령(추정)</dt><dd id="o-net">-</dd></div>
+    </dl>
+    <h3 class="sec-title">계산 내역</h3>
+    <div class="tablewrap">
+      <table id="t-rows">
+        <thead><tr><th scope="col">항목</th><th scope="col">금액·값</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note info">2026년 기준(현행)이에요. 퇴직금은 계속근로 1년 이상이고 주 15시간 이상이면 지급 대상이에요. 중간정산, 육아휴직·휴업 기간 제외 등 개별 사정은 반영하지 않았어요.</p>
+  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않아요. 결과는 참고용 추정치예요.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

@@ -22,11 +22,11 @@ function test(name, fn) {
   catch (e) { failures.push(name); console.log(`  ✗ ${name}\n      ${String(e.message).split('\n').join('\n      ')}`); }
 }
 
-const TAX = ['tax-saver', 'us-stock-tax', 'gold-tax', 'gift-tax'];
+const TAX = ['tax-saver', 'us-stock-tax', 'gold-tax', 'gift-tax', 'year-end-tax', 'irp-withdraw'];
 const EXTERNAL = ['tax-saver', 'us-stock-tax', 'gold-tax'];
-const MONEY = ['salary', 'loan', 'basic-pension', 'jeonse-loan'];
+const MONEY = ['salary', 'loan', 'basic-pension', 'jeonse-loan', 'severance-pay', 'unemployment-benefit', 'nhis-continued'];
 const IDS = [...TAX, ...MONEY];
-const LOCAL = ['gift-tax', 'salary', 'loan', 'basic-pension', 'jeonse-loan'];
+const LOCAL = ['gift-tax', 'salary', 'loan', 'basic-pension', 'jeonse-loan', 'year-end-tax', 'severance-pay', 'unemployment-benefit', 'nhis-continued', 'irp-withdraw'];
 const REMOVED = ['health-checkup', 'medical-cost', 'hira-price', 'text-counter', 'image-tools'];
 const WIDGET_URLS = {
   'tax-saver': 'https://choinkue.github.io/tax-saver-widget/widget.html',
@@ -47,7 +47,7 @@ const graph = (html) => ldBlocks(html).flatMap((b) => b['@graph'] || [b]);
 const textOf = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
 
 console.log('\n[데이터]');
-test('계산기 8종(세금·절세 4 + 월급·연금·대출 4), 외부 위젯 3종 URL 유지, 자체 위젯 5종은 이 저장소 정적 자산', () => {
+test('계산기 13종(세금·절세 6 + 월급·연금·대출 7), 외부 위젯 3종 URL 유지, 자체 위젯 10종은 이 저장소 정적 자산', () => {
   assert.deepEqual(calcs.map((c) => c.id), IDS);
   for (const c of calcs) {
     if (LOCAL.includes(c.id)) {
@@ -58,14 +58,14 @@ test('계산기 8종(세금·절세 4 + 월급·연금·대출 4), 외부 위젯
     } else assert.equal(c.widget.url, WIDGET_URLS[c.id], c.id);
   }
 });
-test('카테고리: 세금·절세 4 / 월급·연금·대출 4, 허브 분류 정의도 2개', () => {
+test('카테고리: 세금·절세 6 / 월급·연금·대출 7, 허브 분류 정의도 2개', () => {
   assert.deepEqual(calcs.filter((c) => c.category === 'tax').map((c) => c.id), TAX);
   assert.deepEqual(calcs.filter((c) => c.category === 'money').map((c) => c.id), MONEY);
   assert.deepEqual(site.categories.map((c) => c.label), ['세금·절세', '월급·연금·대출']);
   assert.deepEqual(Object.keys(site.blogs), ['invest']);
   assert.deepEqual(Object.keys(site.disclaimers), ['finance']);
 });
-test('8종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
+test('13종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존재', () => {
   for (const c of calcs) {
     assert.equal(c.widget.status, 'live', c.id);
     assert.equal(c.blog, 'invest', c.id);
@@ -73,7 +73,7 @@ test('8종 모두 live, 투자·세금(FinanceApplication)·금융 면책만 존
     assert.equal(c.disclaimerKind, 'finance', c.id);
   }
 });
-test('8종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026·2027년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
+test('13종 모두 4060 안내(추천 대상·쉬운 설명)와 기준일(2026·2027년)·FAQ 5개 이상·공식·질문·관련 계산기 보유', () => {
   for (const c of calcs) {
     assert.ok(c.forWho.length >= 8 && c.forWho.length <= 24, `${c.id} forWho`);
     assert.ok(c.plain.length >= 10, `${c.id} plain`);
@@ -143,7 +143,7 @@ test('XML 형식과 루트 urlset', () => {
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.match(sitemap, /<\/urlset>\s*$/);
 });
-test('허브 + 계산기 8종만 수록, 분리한 5개 경로는 제외', () => {
+test('허브 + 계산기 13종만 수록, 분리한 5개 경로는 제외', () => {
   assert.deepEqual(locs, [SITE_URL, ...IDS.map((i) => `${SITE_URL}${i}/`)]);
   for (const id of REMOVED) assert.ok(!sitemap.includes(`${id}/`), id);
 });
@@ -165,7 +165,7 @@ test('llms.txt 구조: H1 + 요약(blockquote) + H2 섹션(세금·절세 / 월�
   for (const h of ['## 세금·절세 계산기', '## 월급·연금·대출 계산기', '## 행정머니 채널', '## Optional']) assert.ok(llms.includes(h), h);
   assert.ok(!llms.includes('건강·의료비'));
 });
-test('8종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·함께 쓰면 좋은 계산기 포함', () => {
+test('13종 계산기 각각의 이름·URL·요약·추천 대상·공식·질문 예시·함께 쓰면 좋은 계산기 포함', () => {
   for (const c of calcs) {
     assert.ok(llms.includes(`### [${c.title}](${SITE_URL}${c.id}/)`), `${c.id} 제목/URL`);
     assert.ok(llms.includes(c.summary), `${c.id} 요약`);
@@ -250,17 +250,17 @@ for (const p of pages) {
     assert.doesNotMatch(html, REMOVED_TOPIC);
   });
 }
-test('허브 HTML 에 8개 패널·8개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
+test('허브 HTML 에 13개 패널·13개 카드·추천 대상·사용 3단계·FAQ 아코디언이 정적으로 존재(JS 없이도 크롤 가능)', () => {
   const html = read('index.html');
   for (const id of IDS) {
     assert.ok(html.includes(`id="panel-${id}"`), `panel-${id}`);
     assert.ok(html.includes(`href="${id}/" data-route="#${id}" data-card="${id}"`), `card → 실제 페이지 링크 + data-route #${id}`);
   }
-  assert.equal((html.match(/<li data-cat="/g) || []).length, 8);
+  assert.equal((html.match(/<li data-cat="/g) || []).length, 13);
   for (const c of calcs) assert.ok(html.includes(`<b>누가</b> ${c.forWho.replace(/&/g, '&amp;')}`), `${c.id} 추천 대상`);
   for (const s of ['계산기 고르기', '숫자 입력', '결과 바로 확인']) assert.ok(html.includes(s), s);
   assert.equal((html.match(/<details>/g) || []).length, 4 + calcs.reduce((n, c) => n + c.faq.length, 0));
-  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 8종 목록)');
+  assert.ok(!html.includes('data-tab='), '카테고리 탭 없음(단순한 13종 목록)');
 });
 test('허브 홈: 제목·부제·신뢰 배지·기준 안내가 있고 외부 링크는 행정머니 유튜브·퇴직 시뮬레이터뿐', () => {
   const html = read('index.html');
@@ -306,7 +306,7 @@ test('옛 브랜드(투자탐험가·자칭 공식 계산기)가 dist 어디에�
   }
 });
 test('OG 이미지: alt 문구가 새 문구 하나로 통일(옛 문구·금지어 0건)이고 og.png 는 1200×630', () => {
-  const ALT = '행정머니 계산기 허브 — 연봉·세금·연금·대출·증여세 간편 계산기 8종';
+  const ALT = '행정머니 계산기 허브 — 연봉·세금·연금·대출·증여세 간편 계산기 13종';
   const htmls = readdirSync(DIST, { recursive: true }).map(String).filter((f) => f.endsWith('.html'));
   let checked = 0;
   for (const f of htmls) {
@@ -347,7 +347,7 @@ test('postMessage 는 targetOrigin 에 * 를 쓰지 않고, 수신부는 origin 
 });
 
 console.log('\n[분석 · CSP · 추천]');
-test('허브+8종 모두 analytics.js 를 app.js 앞에서 로드, CSP 존재, 분석 도메인·ID 없음', () => {
+test('허브+13종 모두 analytics.js 를 app.js 앞에서 로드, CSP 존재, 분석 도메인·ID 없음', () => {
   for (const p of pages) {
     const html = read(p);
     assert.ok(html.indexOf('assets/js/analytics.js') > 0 && html.indexOf('assets/js/analytics.js') < html.indexOf('assets/js/app.js'), p);
@@ -432,7 +432,7 @@ test('자체 위젯 CSS: 본문 18px, 입력·버튼 52px 이상, 결과 큰 글
 console.log('\n[가족·지인에게 보내기 공유 · 상호 이동]');
 const PARTNER_URL = 'https://choinkue.github.io/retire-sim-2027/';
 const SHARE_BUTTON = /<button type="button" class="btn btn-outline share-btn" data-share[^>]*>가족·지인에게 보내기<\/button>/;
-test('모든 페이지(허브+계산기 8종)에 공유 버튼·피드백과 하단 상호 이동 카드가 정적으로 존재', () => {
+test('모든 페이지(허브+계산기 13종)에 공유 버튼·피드백과 하단 상호 이동 카드가 정적으로 존재', () => {
   for (const p of pages) {
     const html = read(p);
     assert.match(html, SHARE_BUTTON, `${p} 공유 버튼`);
@@ -531,7 +531,7 @@ test('외부 위젯 3종은 각 위젯 URL 을 그대로 iframe src 로 사용',
     void c;
   }
 });
-test('계산기 8종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
+test('계산기 13종 페이지에 화면에 보이는 기준일·공식·FAQ 존재', () => {
   for (const c of calcs) {
     const html = read(`${c.id}/index.html`);
     assert.ok(html.includes(`기준: ${c.asOf.replace(/&/g, '&amp;')}`), `${c.id} 기준일`);
