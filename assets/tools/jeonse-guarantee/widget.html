@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>전세보증보험 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
+</head>
+<body class="tool easy square">
+<main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">내 전세금, 반환보증에 가입할 수 있을까요?</h2>
+    <p class="calc-q">주택가격 대비 보증한도와 예상 보증료를 HUG·SGI 기준으로 계산해요. <strong>2026년 기준(현행)</strong></p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="jg-hug">수도권 아파트 3억 (HUG)</button></li>
+    <li><button type="button" class="example-chip" data-example="jg-sgi">아파트 8억 (SGI)</button></li>
+  </ul>
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+      <div class="field">
+        <span class="lbl" id="provider-lbl">보증기관</span>
+        <div class="seg" role="radiogroup" aria-labelledby="provider-lbl"><label><input type="radio" name="provider" value="hug" checked><span>HUG</span></label><label><input type="radio" name="provider" value="sgi"><span>SGI서울보증</span></label></div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="region-lbl">지역</span>
+        <div class="seg" role="radiogroup" aria-labelledby="region-lbl"><label><input type="radio" name="region" value="capital" checked><span>수도권</span></label><label><input type="radio" name="region" value="other"><span>그 외</span></label></div>
+      </div>
+      <div class="field">
+        <label for="housing">주택 유형</label>
+        <select id="housing"><option value="apt" selected>아파트</option><option value="officetel">오피스텔</option><option value="detached">단독·다가구</option><option value="row">연립·다세대</option></select>
+        
+      </div>
+      <div class="field">
+        <label for="deposit">전세보증금 (만원)</label>
+        <input id="deposit" type="number" inputmode="decimal" min="0" step="any" value="30000">
+        
+      </div>
+      <div class="field">
+        <label for="price">주택가격 (만원)</label>
+        <input id="price" type="number" inputmode="decimal" min="0" step="any" value="40000">
+        <small>기관이 인정하는 가격은 시세와 다를 수 있어요.</small>
+      </div>
+      <div class="field">
+        <label for="senior">선순위채권·근저당 (만원)</label>
+        <input id="senior" type="number" inputmode="decimal" min="0" step="any" value="0">
+        
+      </div>
+      <div class="field">
+        <label for="months">계약기간 (개월)</label>
+        <input id="months" type="number" inputmode="decimal" min="0" step="any" value="24">
+        
+      </div>
+      <div class="field">
+        <label for="rate">내 보증료율 (%, 선택)</label>
+        <input id="rate" type="number" inputmode="decimal" min="0" step="any" value="">
+        <small>기관에서 안내받은 요율이 있으면 넣으세요.</small>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
+  </form>
+  <section id="result" aria-live="polite">
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-main-lbl">예상 보증료 (계약기간 전체)</dt><dd id="o-main">-</dd></div></dl>
+      <p class="result-line" id="line"></p>
+      <button type="button" class="btn copy" id="copy-btn">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+    <dl class="tiles">
+      <div class="tile"><dt>보증금 한도 (주택가격 기준)</dt><dd id="o-limit">-</dd></div>
+      <div class="tile"><dt>보증 가입금액</dt><dd id="o-covered">-</dd></div>
+      <div class="tile"><dt>(선순위+보증금) ÷ 주택가격</dt><dd id="o-ratio">-</dd></div>
+      <div class="tile"><dt>적용 요율 가정</dt><dd id="o-rate">-</dd></div>
+    </dl>
+  </section>
+  <p class="note">요율 가정: HUG는 임차인 공시 범위 연 0.097~0.211%, SGI는 아파트 0.232%·기타 0.263%. 할인·할증, 신청기한, 권리관계 심사는 반영하지 않아 실제 가입 가능 여부와 다를 수 있어요. 입력값은 서버로 보내지 않고 이 브라우저에만 저장합니다.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

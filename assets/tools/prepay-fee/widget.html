@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>주택담보대출 중도상환수수료 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
+</head>
+<body class="tool easy square">
+<main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">지금 갚으면 수수료가 얼마일까요?</h2>
+    <p class="calc-q">상환금액과 지난 기간을 넣으면 3년 면제 여부와 예상 수수료를 알려 드려요. <strong>2026년 기준(현행)</strong></p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="prepay-1y">1년 지나 5,000만 원 상환</button></li>
+    <li><button type="button" class="example-chip" data-example="prepay-3y">3년 지난 대출</button></li>
+  </ul>
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+      <div class="field">
+        <label for="balance">대출 잔액 (만원)</label>
+        <input id="balance" type="number" inputmode="decimal" min="0" step="any" value="20000">
+        
+      </div>
+      <div class="field">
+        <label for="amount">이번에 갚을 금액 (만원)</label>
+        <input id="amount" type="number" inputmode="decimal" min="0" step="any" value="5000">
+        
+      </div>
+      <div class="field">
+        <label for="elapsed">대출 받은 뒤 지난 기간 (개월)</label>
+        <input id="elapsed" type="number" inputmode="decimal" min="0" step="any" value="12">
+        
+      </div>
+      <div class="field">
+        <label for="years">수수료 적용기간</label>
+        <select id="years"><option value="3" selected>3년 (법정 최장)</option><option value="2">2년</option><option value="1">1년</option></select>
+        
+      </div>
+      <div class="field">
+        <label for="rate">수수료율 (%)</label>
+        <input id="rate" type="number" inputmode="decimal" min="0" step="any" value="0.65">
+        <small>0.65%는 예시값이에요. 대출 약정서의 요율을 꼭 넣어 주세요.</small>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
+  </form>
+  <section id="result" aria-live="polite">
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-main-lbl">예상 중도상환수수료</dt><dd id="o-main">-</dd></div></dl>
+      <p class="result-line" id="line"></p>
+      <button type="button" class="btn copy" id="copy-btn">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+    <dl class="tiles">
+      <div class="tile"><dt>남은 적용기간</dt><dd id="o-remaining">-</dd></div>
+      <div class="tile"><dt>6개월 뒤 갚으면</dt><dd id="o-after6">-</dd></div>
+      <div class="tile"><dt>1년 뒤 갚으면</dt><dd id="o-after12">-</dd></div>
+      <div class="tile"><dt>상환 후 남는 잔액</dt><dd id="o-left">-</dd></div>
+    </dl>
+  </section>
+  <p class="note">상환금액 × 수수료율 × 남은 적용기간 ÷ 전체 적용기간으로 개월 단위 추정합니다(금융회사는 보통 일 단위). 면제 한도, 상품별 감면, 대환 조건은 반영하지 않았어요. 입력값은 서버로 보내지 않고 이 브라우저에만 저장합니다.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

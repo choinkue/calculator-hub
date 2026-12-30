@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 8종
+ * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 13종
  *  data/*.json  →  dist/ (index.html, <id>/index.html, 안내 페이지, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
  *
  * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
@@ -17,6 +17,11 @@ import { compareAll } from '../assets/tools/lib/loan.js';
 import { basicPension } from '../assets/tools/lib/basic-pension.js';
 import { jeonseLoan, manwon } from '../assets/tools/lib/jeonse.js';
 import { giftTax } from '../assets/tools/lib/gift-tax.js';
+import { prepayFee } from '../assets/tools/lib/prepay-fee.js';
+import { pensionCompare } from '../assets/tools/lib/pension-compare.js';
+import { cutline } from '../assets/tools/lib/basic-pension-cut.js';
+import { childCredit } from '../assets/tools/lib/child-tax-credit.js';
+import { jeonseGuarantee } from '../assets/tools/lib/jeonse-guarantee.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // OUT_DIR·MONETIZATION_CONFIG 는 테스트용 재정의. --no-monetization 은 설정과 무관하게 광고·제휴를 끈 빌드(npm test 기준).
@@ -69,6 +74,16 @@ const QUICK_EXAMPLES = [
 
 // 계산기별 맞춤 아이콘(32×32 선 그림). 키는 data/calculators.json 의 icon 값입니다.
 const ICONS = {
+  // 중도상환: 되돌아오는 화살표와 원
+  repay: '<circle cx="18" cy="17" r="10"/><path d="M13 13l2.500 8 2.500-7 2.500 7 2.500-8M3 8l3 5 5-3"/>',
+  // 국민연금 비교: 시계와 막대
+  compare: '<path d="M4 28h24M7 28v-7h4v7M14 28V15h4v13M21 28V8h4v20"/><path d="M5 12l6-5 5 2 6-6"/>',
+  // 탈락선: 기준선
+  cutline: '<path d="M3 16h26" stroke-dasharray="4 3"/><path d="M8 27V16M16 27V7M24 27V19"/><path d="M3 27h26"/>',
+  // 자녀: 어른과 아이
+  child: '<circle cx="11" cy="8" r="4"/><path d="M4 28v-9c0-4 3-6 7-6s7 2 7 6v9"/><circle cx="24" cy="16" r="3"/><path d="M20 28v-4c0-2 2-4 4-4s4 2 4 4v4"/>',
+  // 전세보증: 방패와 집
+  guarantee: '<path d="M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"/><path d="M10 16l6-5 6 5M12 15v7h8v-7"/>',
   // 연금저축·ISA: 저금통
   shield: '<path d="M6 17c0-5 4.500-8 10-8 2 0 3.800.4 5.200 1.2L26 8v5c1 1 1.700 2.2 2 3.500h2v5h-2.500c-.8 1.4-2 2.600-3.500 3.4V28h-4v-2.200h-6V28H10v-3.400C7.500 22.800 6 20 6 17z"/><path d="M13 13.500h6"/><circle cx="23" cy="16" r=".6"/><path d="M6 16c-2 0-3-1-3-3"/>',
   // 해외주식: 지구본과 상승선
@@ -103,7 +118,17 @@ const PREVIEWS = (() => {
   const pen = basicPension({ household: 'single', income: 1000000, tier: 'unknown' });
   const jeonse = jeonseLoan({ deposit: 3e8, region: 'capital' });
   const gift = giftTax({ relation: 'adult-child', amount: 5e7, giftDate: site.asOf });
+  const prepay = prepayFee({ balance: 2e8, amount: 5e7, elapsed: 12, years: 3, rate: 0.65 });
+  const np = pensionCompare({ startAge: 65, years: 20, income: 3000000, early: 5, defer: 5 });
+  const cut = cutline({ household: 'single', income: 2000000 });
+  const child = childCredit({ count: 2, first: 0, second: 0, third: 0 });
+  const guar = jeonseGuarantee({ provider: 'sgi', region: 'capital', housing: 'apt', deposit: 3e8, price: 4e8, senior: 0, months: 24 });
   return {
+    'prepay-fee': { time: '약 30초', value: `5,000만 원 상환 → ${won(prepay.fee)}`, cond: '1년 경과·수수료율 0.65% 예시' },
+    'pension-compare': { time: '약 30초', value: `정상 월 ${won(np.normal.monthly)}`, cond: '20년 가입·평균 300만 원(간이 추정)' },
+    'basic-pension-cut': { time: '약 20초', value: `기준까지 ${won(cut.margin)} 여유`, cond: '단독·소득인정액 200만 원(2026년)' },
+    'child-tax-credit': { time: '약 20초', value: `자녀 2명 → ${won(child.total)}`, cond: '9세 이상(2026년 귀속)' },
+    'jeonse-guarantee': { time: '약 30초', value: `2년 보증료 ${won(guar.feeMin)}`, cond: 'SGI·아파트 보증금 3억' },
     'tax-saver': { time: '약 1분', value: '최대 148.5만원', cond: '900만원 납입·총급여 5,500만원 이하의 세액공제' },
     'us-stock-tax': { time: '약 1분', value: '250만원 공제 후 22%', cond: '해외주식 양도차익에서 손실·경비를 뺀 금액' },
     'gold-tax': { time: '약 1분', value: '비과세 vs 15.4%', cond: 'KRX 금현물 매매차익 vs 금 ETF(일반 계좌)' },
@@ -236,7 +261,7 @@ function renderViewer(c, mode) {
 function renderPanel(c, mode) {
   const H = mode === 'page' ? 'h1' : 'h2';
   const blog = blogOf(c);
-  return `<article class="panel${mode === 'page' ? ' is-page' : ''}" id="panel-${c.id}" data-calc="${c.id}" data-category="${c.category}" data-widget="${esc(widgetSrc(c, mode))}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
+  return `<article class="panel${mode === 'page' ? ' is-page' : ''}" id="panel-${c.id}" data-calc="${c.id}"${c.square ? ' data-square' : ''} data-category="${c.category}" data-widget="${esc(widgetSrc(c, mode))}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
   <header class="panel-head">
     <p class="crumb"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span> <span class="by">${esc(blog.name)}</span></p>
     <div class="title-row card-${c.category}"><span class="card-ico">${icon(c.icon)}</span><${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}></div>
@@ -452,7 +477,7 @@ function renderHub() {
   const foot = (time, go) =>
     `<span class="card-foot"><span class="card-time">${svg(UI_ICONS.clock)}${esc(time)}</span><span class="card-go">${go} ${svg(UI_ICONS.arrow)}</span></span>`;
 
-  const card = (c) => `      <li data-cat="${c.category}">
+  const card = (c) => `      <li data-cat="${c.category}"${c.square ? ' data-square' : ''}>
         <a class="card card-${c.category}" href="${c.id}/" data-route="#${c.id}" data-card="${c.id}">
           <span class="card-top"><span class="card-ico">${icon(c.icon)}</span><span class="card-head"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span><strong class="card-title">${esc(c.title)}</strong></span></span>
           ${forWho(c.forWho)}
@@ -691,7 +716,7 @@ function renderPage(c) {
     client: true,
     robots: live ? 'index,follow,max-image-preview:large' : 'noindex,follow'
   })}
-<body data-mode="page" data-calc="${c.id}">
+<body data-mode="page" data-calc="${c.id}"${c.square ? ' data-square' : ''}>
 <a class="skip" href="#main">본문 바로가기</a>
 ${renderHeader('page')}
 <main id="main" class="wrap">

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>자녀 세액공제 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
+</head>
+<body class="tool easy square">
+<main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">연말정산에서 자녀 공제는 얼마일까요?</h2>
+    <p class="calc-q">2026년 귀속분 자녀·출산·입양 세액공제를 합쳐 보여 드려요. <strong>2026년 기준(현행)</strong></p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="child-2">9세 이상 자녀 2명</button></li>
+    <li><button type="button" class="example-chip" data-example="child-birth">9세 이상 1명 + 올해 둘째 출산</button></li>
+  </ul>
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+      <div class="field">
+        <label for="count">2006~2016년에 태어난 자녀·손자녀 수</label>
+        <input id="count" type="number" inputmode="decimal" min="0" step="any" value="1">
+        <small>기본공제 대상만 세요. 2017년생은 올해 대상에서 빠지고, 장애인 자녀는 20세가 넘어도 포함돼요.</small>
+      </div>
+      <div class="field">
+        <label for="first">올해 첫째 출산·입양</label>
+        <select id="first"><option value="0" selected>없음</option><option value="1">1명</option></select>
+        
+      </div>
+      <div class="field">
+        <label for="second">올해 둘째 출산·입양</label>
+        <select id="second"><option value="0" selected>없음</option><option value="1">1명</option></select>
+        
+      </div>
+      <div class="field">
+        <label for="third">올해 셋째 이상 출산·입양 (명)</label>
+        <input id="third" type="number" inputmode="decimal" min="0" step="any" value="0">
+        
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
+  </form>
+  <section id="result" aria-live="polite">
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-main-lbl">자녀 세액공제 합계</dt><dd id="o-main">-</dd></div></dl>
+      <p class="result-line" id="line"></p>
+      <button type="button" class="btn copy" id="copy-btn">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+    <dl class="tiles">
+      <div class="tile"><dt>자녀 세액공제</dt><dd id="o-base">-</dd></div>
+      <div class="tile"><dt>출산·입양 세액공제</dt><dd id="o-birth">-</dd></div>
+    </dl>
+  </section>
+  <p class="note">세액공제는 낼 세금(산출세액) 안에서만 줄어들어요. 자녀 소득요건, 부부 중 누가 공제받는지는 국세청 홈택스에서 확인하세요. 입력값은 서버로 보내지 않고 이 브라우저에만 저장합니다.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>
