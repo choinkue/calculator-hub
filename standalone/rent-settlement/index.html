@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
+<title>전세·월세 만기·중도퇴실 정산 계산기 & 체크리스트</title>
+<meta name="description" content="전월세 전환율, 중개보수(복비) 상한, 월세·관리비 일할 정산, 보증금 지연이자 계산과 만기 퇴실 체크리스트. 2026년 기준, 입력값은 서버로 보내지 않습니다.">
+<link rel="canonical" href="https://choinkue.github.io/calculator-hub/rent-settlement/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="전세·월세 만기·중도퇴실 정산 계산기 & 체크리스트">
+<meta property="og:description" content="전월세 전환율, 중개보수(복비) 상한, 월세·관리비 일할 정산, 보증금 지연이자 계산과 만기 퇴실 체크리스트. 2026년 기준, 입력값은 서버로 보내지 않습니다.">
+<meta property="og:url" content="https://choinkue.github.io/calculator-hub/rent-settlement/">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "전세·월세 만기·중도퇴실 정산 계산기 & 체크리스트", "url": "https://choinkue.github.io/calculator-hub/rent-settlement/", "description": "전월세 전환율, 중개보수(복비) 상한, 월세·관리비 일할 정산, 보증금 지연이자 계산과 만기 퇴실 체크리스트. 2026년 기준, 입력값은 서버로 보내지 않습니다.", "applicationCategory": "FinanceApplication", "operatingSystem": "All", "inLanguage": "ko-KR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "전월세 전환율 상한은 얼마인가요?", "acceptedAnswer": {"@type": "Answer", "text": "주택은 연 10%와 기준금리에 2%를 더한 비율 중 낮은 쪽, 상가는 연 12%와 기준금리의 4.5배 중 낮은 쪽입니다. 계약 중이나 갱신 때 보증금을 월세로 바꾸는 경우의 상한이며, 상가는 환산보증금이 일정 기준을 넘으면 적용되지 않을 수 있습니다."}}, {"@type": "Question", "name": "월세 계약의 중개보수는 어떤 금액을 기준으로 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "보증금에 월세의 100배를 더한 금액입니다. 그 합이 5천만원 미만이면 월세의 70배를 더한 금액으로 다시 계산합니다."}}, {"@type": "Question", "name": "중도퇴실하면 월세를 일할 계산해 주나요?", "acceptedAnswer": {"@type": "Answer", "text": "법에 정해진 일할 계산 방식이나 의무는 없습니다. 계약서 특약과 임대인과의 합의가 우선합니다. 묵시적으로 갱신되었거나 갱신요구권으로 갱신된 주택 계약은 해지 통지가 임대인에게 도달한 지 3개월이 지나면 효력이 생깁니다."}}, {"@type": "Question", "name": "내용증명을 보내면 보증금 반환 기한이 새로 생기나요?", "acceptedAnswer": {"@type": "Answer", "text": "내용증명은 통지한 내용과 날짜를 남기는 수단이며 그 자체로 법정 반환 기한을 만들지 않습니다. 계약이 끝나면 보증금 반환과 주택 인도는 동시에 이행하는 관계입니다."}}, {"@type": "Question", "name": "보증금을 늦게 돌려받으면 이자는 몇 퍼센트인가요?", "acceptedAnswer": {"@type": "Answer", "text": "따로 약정이 없으면 민법상 연 5%, 소송을 제기해 소장이 송달된 다음 날부터는 법원 판결에 따라 연 12%가 적용될 수 있습니다. 주택을 인도했거나 인도를 제공해야 지체 책임을 물을 수 있습니다."}}]}]</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+<p class="kicker">임대차 정산 노트</p>
+<h1>전세·월세 만기·중도퇴실 정산 계산기 & 체크리스트</h1>
+<p>집을 빼기 전에 돈 계산과 확인할 일을 한 번에. 임대인·임차인 누구나 쓸 수 있습니다.</p>
+<span class="label">기준일 2026-12-30</span><span class="label">입력값은 브라우저 안에서만 계산</span><span class="label">참고용, 법률 자문 아님</span>
+</header>
+<nav aria-label="바로가기"><a href="#convert">전환율</a><a href="#broker">중개보수</a><a href="#daily">일할 정산</a><a href="#notice">해지 통지</a><a href="#interest">지연이자</a><a href="#checklist">체크리스트</a></nav>
+<noscript><p>계산 기능을 쓰려면 자바스크립트를 켜 주세요.</p></noscript>
+<main>
+<section id="convert"><h2><small>01</small>전월세 전환율 계산</h2>
+<label for="c-kind">대상</label><select id="c-kind"><option value="house">주택</option><option value="shop">상가</option></select>
+<label for="c-dir">방향</label><select id="c-dir"><option value="toRent">전세 → 월세 (보증금을 줄이고 월세로)</option><option value="toDeposit">월세 → 전세 (환산 보증금)</option></select>
+<label for="c-deposit">현재 보증금 (원)</label><input id="c-deposit" inputmode="numeric" autocomplete="off" data-won>
+<div id="c-new-box"><label for="c-new">바꾼 뒤 보증금 (원)</label><input id="c-new" inputmode="numeric" autocomplete="off" data-won></div>
+<div id="c-rent-box" hidden><label for="c-rent">현재 월세 (원)</label><input id="c-rent" inputmode="numeric" autocomplete="off" data-won></div>
+<label for="c-base">한국은행 기준금리 (%)</label><input id="c-base" inputmode="decimal" autocomplete="off" placeholder="한국은행에서 확인해 입력">
+<label for="c-rate">적용 전환율 (%, 비우면 법정 상한)</label><input id="c-rate" inputmode="decimal" autocomplete="off" placeholder="비우면 상한으로 계산">
+<p class="note" id="c-cap"></p>
+<div class="out" id="c-out" aria-live="polite"></div>
+<p class="note">상한은 계약 중이거나 갱신할 때 보증금을 월세로 바꾸는 경우에 적용됩니다. 새 계약의 조건을 정할 때에는 그대로 적용되지 않으며, 월세 → 전세 환산은 비교용 값입니다.</p>
+</section>
+<section id="broker"><h2><small>02</small>중개보수(복비) 상한</h2>
+<label for="b-type">거래 유형</label><select id="b-type"><option value="lease">임대차 (전세·월세)</option><option value="sale">매매·교환</option></select>
+<label for="b-prop">대상</label><select id="b-prop"><option value="house">주택</option><option value="officetel">주거용 오피스텔 (전용 85㎡ 이하, 전용 부엌·화장실·욕실)</option><option value="other">그 밖 (상가·토지·기타 오피스텔)</option></select>
+<div id="b-lease-box"><label for="b-deposit">보증금 (원)</label><input id="b-deposit" inputmode="numeric" autocomplete="off" data-won><label for="b-monthly">월세 (원, 전세면 비움)</label><input id="b-monthly" inputmode="numeric" autocomplete="off" data-won></div>
+<div id="b-price-box" hidden><label for="b-price">거래금액 (원)</label><input id="b-price" inputmode="numeric" autocomplete="off" data-won></div>
+<div class="out" id="b-out" aria-live="polite"></div>
+<p class="note">주택 요율은 공인중개사법 시행규칙 별표 1 기준입니다. 실제 한도는 중개사무소 소재지 시·도 조례를 확인하세요. 중도퇴실 때 새 임차인 중개보수를 누가 낼지는 계약과 합의에 따릅니다.</p>
+</section>
+<section id="daily"><h2><small>03</small>중도퇴실 일할 정산</h2>
+<label for="p-from">정산 시작일 (입주일 또는 마지막 납부 기간 다음 날)</label><input id="p-from" type="date">
+<label for="p-to">퇴실일 (이 날까지 거주로 계산)</label><input id="p-to" type="date">
+<label for="p-rent">월세 (원)</label><input id="p-rent" inputmode="numeric" autocomplete="off" data-won>
+<label for="p-fee">월 관리비 (원, 없으면 비움)</label><input id="p-fee" inputmode="numeric" autocomplete="off" data-won>
+<label for="p-basis">하루 요금 기준</label><select id="p-basis"><option value="actual">해당 월의 실제 일수</option><option value="30">한 달 30일</option></select>
+<div class="out" id="p-out" aria-live="polite"></div>
+<p class="note">가정: 달력 월(1일~말일) 단위 청구, 시작일과 퇴실일 모두 포함, 한 달을 꽉 채우면 한 달치, 월별 원 단위 반올림. 일할 방식은 법정 기준이 없어 계약서가 우선합니다.</p>
+</section>
+<section id="notice"><h2><small>04</small>해지 통지 후 3개월</h2>
+<p class="note">묵시적 갱신 또는 계약갱신요구권으로 갱신된 <b>주택</b> 계약을 임차인이 해지하는 경우(주택임대차보호법 제6조의2, 제6조의3 제4항). 기간을 정한 최초 계약 중도 해지에는 해당하지 않습니다.</p>
+<label for="n-date">통지(내용증명 등)가 임대인에게 도달한 날</label><input id="n-date" type="date">
+<div class="out" id="n-out" aria-live="polite"></div>
+</section>
+<section id="interest"><h2><small>05</small>보증금 반환 기한·지연이자</h2>
+<p class="note">반환 기한은 <b>임대차 종료일</b>입니다. 유예 기간은 따로 정해져 있지 않고, 보증금 반환과 주택 인도는 동시에 이행합니다. 돌려받기 전까지 임대차 관계는 이어지는 것으로 봅니다(주택임대차보호법 제4조 제2항).</p>
+<label for="i-deposit">돌려받지 못한 보증금 (원)</label><input id="i-deposit" inputmode="numeric" autocomplete="off" data-won>
+<label for="i-end">임대차 종료일</label><input id="i-end" type="date">
+<label for="i-hand">주택을 인도했거나 인도를 제공한 날</label><input id="i-hand" type="date">
+<label for="i-asof">계산 기준일 (지급일 또는 오늘)</label><input id="i-asof" type="date">
+<label for="i-suit">소장 부본이 송달된 날 (소송한 경우만)</label><input id="i-suit" type="date">
+<div class="out" id="i-out" aria-live="polite"></div>
+<p class="note">연 5%는 민법 제379조, 연 12%는 소송촉진 등에 관한 특례법에 따른 비율입니다. 12%는 법원 판결이 있어야 하며 임대인의 다툼이 타당하다고 인정되면 달라질 수 있습니다. 약정 이율이 있으면 결과가 다릅니다.</p>
+</section>
+<section id="checklist" class="check"><h2><small>06</small>만기 퇴실 체크리스트</h2>
+<p class="note" id="check-count"></p>
+<label><input type="checkbox" id="chk1"><span>임대인에게 만기·해지 의사를 문자나 서면으로 알리고 기록 남기기 (만료 6개월~2개월 전)</span></label><label><input type="checkbox" id="chk2"><span>퇴실 점검: 벽지·바닥·설비 상태를 날짜가 보이게 사진·영상으로 남기기</span></label><label><input type="checkbox" id="chk3"><span>전기·가스·수도 계량기 숫자 사진 찍고 요금 정산하기</span></label><label><input type="checkbox" id="chk4"><span>관리비 정산서와 장기수선충당금 반환 여부 확인하기</span></label><label><input type="checkbox" id="chk5"><span>전입신고·점유 유지: 보증금을 받기 전에는 주소를 옮기거나 집을 비우지 않기</span></label><label><input type="checkbox" id="chk6"><span>보증금을 못 받고 이사해야 하면 임차권등기명령 등기 완료를 먼저 확인하기</span></label><label><input type="checkbox" id="chk7"><span>보증금 입금 확인 후 열쇠·출입카드 인도하기</span></label><label><input type="checkbox" id="chk8"><span>보증금 반환 확인서(금액·날짜·공제 내역) 작성해 보관하기</span></label><label><input type="checkbox" id="chk9"><span>새 집 전입신고와 확정일자 받기</span></label>
+<button type="button" id="check-reset">체크 모두 지우기</button>
+<p class="note">체크 상태는 이 기기의 브라우저에만 저장됩니다.</p>
+</section>
+<aside class="slot" id="ad-slot" hidden>광고 영역</aside>
+<aside class="slot" id="link-slot" hidden><h2>함께 보면 좋은 곳</h2><ul id="link-list"></ul></aside>
+<section id="faq"><h2>자주 묻는 질문</h2><details><summary>전월세 전환율 상한은 얼마인가요?</summary><p>주택은 연 10%와 기준금리에 2%를 더한 비율 중 낮은 쪽, 상가는 연 12%와 기준금리의 4.5배 중 낮은 쪽입니다. 계약 중이나 갱신 때 보증금을 월세로 바꾸는 경우의 상한이며, 상가는 환산보증금이 일정 기준을 넘으면 적용되지 않을 수 있습니다.</p></details><details><summary>월세 계약의 중개보수는 어떤 금액을 기준으로 하나요?</summary><p>보증금에 월세의 100배를 더한 금액입니다. 그 합이 5천만원 미만이면 월세의 70배를 더한 금액으로 다시 계산합니다.</p></details><details><summary>중도퇴실하면 월세를 일할 계산해 주나요?</summary><p>법에 정해진 일할 계산 방식이나 의무는 없습니다. 계약서 특약과 임대인과의 합의가 우선합니다. 묵시적으로 갱신되었거나 갱신요구권으로 갱신된 주택 계약은 해지 통지가 임대인에게 도달한 지 3개월이 지나면 효력이 생깁니다.</p></details><details><summary>내용증명을 보내면 보증금 반환 기한이 새로 생기나요?</summary><p>내용증명은 통지한 내용과 날짜를 남기는 수단이며 그 자체로 법정 반환 기한을 만들지 않습니다. 계약이 끝나면 보증금 반환과 주택 인도는 동시에 이행하는 관계입니다.</p></details><details><summary>보증금을 늦게 돌려받으면 이자는 몇 퍼센트인가요?</summary><p>따로 약정이 없으면 민법상 연 5%, 소송을 제기해 소장이 송달된 다음 날부터는 법원 판결에 따라 연 12%가 적용될 수 있습니다. 주택을 인도했거나 인도를 제공해야 지체 책임을 물을 수 있습니다.</p></details></section>
+</main>
+<footer>
+<p class="note"><b>참고용, 법률 자문 아님.</b> 2026-12-30 국가법령정보센터에서 확인한 조문을 바탕으로 했습니다. 법령·조례·계약 내용에 따라 결과가 달라지며, 분쟁은 주택임대차분쟁조정위원회나 변호사 등 전문가에게 확인하세요.</p>
+</footer>
+</div>
+</body>
+</html>
