@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e1116">
+<title>배달앱 수수료·마진 계산기 | 배민·쿠팡이츠·요기요</title>
+<meta name="description" content="카페·식당 사장님용. 판매가·재료 원가·포장비·배달비·수수료를 넣으면 배달 1건의 실제 마진과 손익분기 판매가, 목표 마진 판매가를 바로 계산합니다.">
+<link rel="canonical" href="https://choinkue.github.io/calculator-hub/delivery-margin/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="배달앱 수수료·마진 계산기 | 배민·쿠팡이츠·요기요">
+<meta property="og:description" content="카페·식당 사장님용. 판매가·재료 원가·포장비·배달비·수수료를 넣으면 배달 1건의 실제 마진과 손익분기 판매가, 목표 마진 판매가를 바로 계산합니다.">
+<meta property="og:url" content="https://choinkue.github.io/calculator-hub/delivery-margin/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="css/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://choinkue.github.io/calculator-hub/delivery-margin/#app","name":"배달앱 수수료·실제 마진 계산기","url":"https://choinkue.github.io/calculator-hub/delivery-margin/","description":"카페·식당 사장님용. 판매가·재료 원가·포장비·배달비·수수료를 넣으면 배달 1건의 실제 마진과 손익분기 판매가, 목표 마진 판매가를 바로 계산합니다.","inLanguage":"ko-KR","applicationCategory":"BusinessApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}},{"@type":"FAQPage","@id":"https://choinkue.github.io/calculator-hub/delivery-margin/#faq","mainEntity":[{"@type":"Question","name":"배달 마진은 어떻게 계산하나요?","acceptedAnswer":{"@type":"Answer","text":"판매가에서 재료 원가, 포장비, 배달앱 수수료, 배달비, 할인·쿠폰 부담, 광고비를 뺀 금액이 순이익입니다. 마진율은 순이익을 판매가로 나눈 값입니다."}},{"@type":"Question","name":"손익분기 판매가는 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"순이익이 0원이 되는 판매가입니다. 수수료는 판매가에 비례해 늘어나므로 고정 비용을 (1 − 수수료율)로 나누고 할인 부담을 더해 구합니다."}},{"@type":"Question","name":"화면의 수수료율이 내 가게에도 맞나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 처음 값은 자리표시 예시입니다. 요금제와 매출 구간에 따라 다르므로 배달앱 정산서에서 확인한 값으로 바꿔 넣으세요."}},{"@type":"Question","name":"부가가치세와 인건비·임대료도 반영되나요?","acceptedAnswer":{"@type":"Answer","text":"수수료에 붙는 부가세 10%만 선택해 반영합니다. 음식 매출의 부가세, 인건비, 임대료, 전기·가스비, 소득세는 빠져 있으므로 순이익이 그대로 남는 돈은 아닙니다."}},{"@type":"Question","name":"입력한 원가표가 저장되거나 전송되나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 계산과 CSV 저장·불러오기는 내 브라우저 안에서만 이뤄집니다. 원가표는 새로고침하면 사라지므로 CSV 파일로 저장해 두세요."}}]}]}</script>
+</head>
+<body>
+<header>
+  <p class="kicker">자영업자 · 카페 · 식당</p>
+  <h1>배달앱 수수료·실제 마진 계산기</h1>
+  <p class="lead">배달 1건을 팔면 실제로 얼마가 남는지, 얼마부터 손해인지 바로 확인하세요.</p>
+</header>
+<main>
+<noscript><p class="disclaimer">이 계산기는 JavaScript가 필요합니다.</p></noscript>
+<form id="calc" class="panel" novalidate>
+  <fieldset>
+    <legend>배달앱</legend>
+    <div class="apps">
+        <label><input type="radio" name="app" value="baemin" checked><span>배달의민족</span></label>
+        <label><input type="radio" name="app" value="coupang"><span>쿠팡이츠</span></label>
+        <label><input type="radio" name="app" value="yogiyo"><span>요기요</span></label>
+    </div>
+  </fieldset>
+  <div class="field"><label for="name">메뉴 이름(선택)</label><input type="text" id="name" maxlength="60" autocomplete="off" value=""></div>
+  <div class="grid">
+      <div class="field"><label for="price">메뉴 판매가(원)</label><input type="text" id="price" inputmode="numeric" autocomplete="off" value="18000"></div>
+      <div class="field"><label for="cost">재료 원가(원)</label><input type="text" id="cost" inputmode="numeric" autocomplete="off" value="6000"></div>
+      <div class="field"><label for="pack">포장비(원)</label><input type="text" id="pack" inputmode="numeric" autocomplete="off" value="700"></div>
+      <div class="field"><label for="delivery">배달비 자사 부담(원)</label><input type="text" id="delivery" inputmode="numeric" autocomplete="off" value="3000"></div>
+      <div class="field"><label for="discount">할인·쿠폰 부담(원)</label><input type="text" id="discount" inputmode="numeric" autocomplete="off" value="0"></div>
+      <div class="field"><label for="ad">1건당 광고비(원)</label><input type="text" id="ad" inputmode="numeric" autocomplete="off" value="0"></div>
+      <div class="field"><label for="commissionRate">중개 수수료율(%)</label><input type="text" id="commissionRate" inputmode="decimal" autocomplete="off" value="7.8"></div>
+      <div class="field"><label for="paymentRate">결제 수수료율(%)</label><input type="text" id="paymentRate" inputmode="decimal" autocomplete="off" value="3.0"></div>
+  </div>
+  <p class="hint">수수료율 처음 값은 <b>자리표시 예시</b>입니다. 내 정산서 값으로 바꾸세요. 수수료는 (판매가 − 할인 부담)에 붙는 것으로 계산합니다.</p>
+  <label class="check"><input type="checkbox" id="vat" checked>수수료에 부가세 10% 더하기</label>
+  <p class="hint">광고비는 (한 달 광고비 ÷ 한 달 배달 건수)로 넣으면 됩니다.</p>
+</form>
+
+<section id="result" class="panel result" aria-live="polite">
+  <h2>결과 (배달 1건)</h2>
+  <p id="error" class="error" role="alert" hidden></p>
+  <p class="big" id="r-profit">—</p>
+  <p class="verdict" id="verdict"></p>
+  <dl>
+    <div><dt>판매가</dt><dd id="r-price">—</dd></div>
+    <div><dt>총 비용</dt><dd id="r-cost">—</dd></div>
+    <div><dt>마진율</dt><dd id="r-margin">—</dd></div>
+    <div><dt>손익분기 판매가</dt><dd id="r-even">—</dd></div>
+  </dl>
+  <ul id="bars" class="bars" aria-label="비용 구조"></ul>
+</section>
+
+<section class="panel">
+  <h2>목표 마진율로 판매가 정하기</h2>
+  <div class="field"><label for="target">목표 마진율(%)</label><input type="number" id="target" inputmode="decimal" min="0" max="99" step="1" value="20"></div>
+  <dl><div><dt>필요한 판매가</dt><dd id="r-goal">—</dd></div></dl>
+</section>
+
+<section class="panel">
+  <h2>원가표 (CSV)</h2>
+  <p class="hint">메뉴명·판매가·재료원가·포장비를 담아 저장하고, 다음에 파일을 불러와 다시 계산합니다. 불러오면 지금 담긴 목록은 바뀝니다.</p>
+  <div class="actions">
+    <button type="button" id="add">지금 메뉴 담기</button>
+    <button type="button" id="save">CSV 저장</button>
+    <button type="button" id="template">템플릿 받기</button>
+    <label class="file">CSV 불러오기<input type="file" id="file" accept=".csv,text/csv"></label>
+  </div>
+  <p class="hint" id="csv-status" role="status"></p>
+  <div id="table" hidden><ul id="rows" class="rows"></ul></div>
+</section>
+
+<div id="ad-slot" class="ad-slot" data-ad-placeholder hidden>광고 자리</div>
+<section id="affiliate" class="panel" hidden>
+  <h2>함께 보면 좋은 것</h2>
+  <p class="hint" id="disclosure"></p>
+  <ul id="aff-list"></ul>
+</section>
+
+<section>
+  <h2>자주 묻는 질문</h2>
+  <details><summary>배달 마진은 어떻게 계산하나요?</summary><p>판매가에서 재료 원가, 포장비, 배달앱 수수료, 배달비, 할인·쿠폰 부담, 광고비를 뺀 금액이 순이익입니다. 마진율은 순이익을 판매가로 나눈 값입니다.</p></details>
+  <details><summary>손익분기 판매가는 무엇인가요?</summary><p>순이익이 0원이 되는 판매가입니다. 수수료는 판매가에 비례해 늘어나므로 고정 비용을 (1 − 수수료율)로 나누고 할인 부담을 더해 구합니다.</p></details>
+  <details><summary>화면의 수수료율이 내 가게에도 맞나요?</summary><p>아닙니다. 처음 값은 자리표시 예시입니다. 요금제와 매출 구간에 따라 다르므로 배달앱 정산서에서 확인한 값으로 바꿔 넣으세요.</p></details>
+  <details><summary>부가가치세와 인건비·임대료도 반영되나요?</summary><p>수수료에 붙는 부가세 10%만 선택해 반영합니다. 음식 매출의 부가세, 인건비, 임대료, 전기·가스비, 소득세는 빠져 있으므로 순이익이 그대로 남는 돈은 아닙니다.</p></details>
+  <details><summary>입력한 원가표가 저장되거나 전송되나요?</summary><p>아닙니다. 계산과 CSV 저장·불러오기는 내 브라우저 안에서만 이뤄집니다. 원가표는 새로고침하면 사라지므로 CSV 파일로 저장해 두세요.</p></details>
+</section>
+</main>
+<footer>
+  <p class="disclaimer">간이 계산이며 실제 정산액과 다를 수 있습니다. 결정 전에 배달앱 정산서를 확인하세요. 배달의민족·쿠팡이츠·요기요와 관계없는 비공식 도구입니다.</p>
+</footer>
+<script src="js/core.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

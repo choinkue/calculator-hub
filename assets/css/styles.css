@@ -288,17 +288,6 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
 .share-msg:empty { display: none; }
 .home-share { margin: 16px 0 0; }
 
-/* CTA(행정머니 내부 링크) */
-.cta { border-top: 4px solid var(--accent); }
-.cta h3 { font-size: 1.2rem; border: 0; padding: 0; }
-.cta .btn { width: 100%; }
-.more-title { font-size: .9rem; color: var(--muted); font-weight: 800; margin: 1.1rem 0 .3rem; }
-.links li { border-top: 1px solid var(--line); }
-.links a { display: flex; align-items: center; min-height: 50px; padding: 8px 2px; text-decoration: none; color: var(--navy); font-size: .95rem; font-weight: 600; }
-.links a:hover { text-decoration: underline; }
-.links a::before { content: "↗"; margin-right: 8px; color: var(--accent); }
-.links .home-link { font-weight: 800; }
-
 /* 계산 방식 */
 .asof { font-size: .9rem; color: var(--muted); }
 .bullets { padding-left: 1.2rem; list-style: disc; }
@@ -364,7 +353,6 @@ html[data-read="xl"] .frame.fixed { zoom: 1.15; }
   .std-grid { grid-template-columns: repeat(3, 1fr); }
   .featured { padding: 22px 20px; }
   .rel-list { grid-template-columns: repeat(2, 1fr); }
-  .cta .btn { width: auto; }
   .block { padding: 24px; }
   .panel-title { font-size: 2.1rem; }
 }
@@ -397,8 +385,8 @@ html[data-read="xl"] .feat-grid .card-feat { border-top-width: 6px; }
 html[data-read="large"] .qs-chips, html[data-read="xl"] .qs-chips { grid-template-columns: minmax(0, 1fr); }
 html[data-read="xl"] :is(.next-steps, .card-next) ul { grid-template-columns: 1fr; }
 html[data-read="xl"] :is(.card-money .card-ico, .tag) { border: 2px solid currentColor; }
-html[data-read="large"] :is(.btn, .switcher a, .links a, .open-new, .top-links a, .brand, .acc summary),
-html[data-read="xl"] :is(.btn, .switcher a, .links a, .open-new, .top-links a, .brand, .acc summary) { min-height: var(--tap); }
+html[data-read="large"] :is(.btn, .switcher a, .open-new, .top-links a, .brand, .acc summary),
+html[data-read="xl"] :is(.btn, .switcher a, .open-new, .top-links a, .brand, .acc summary) { min-height: var(--tap); }
 /* 글자가 커지면 긴 버튼·스위처 이름은 줄바꿈을 허용합니다. */
 html[data-read="xl"] .switcher { flex-wrap: wrap; }
 html[data-read="xl"] .switcher ul { flex-basis: 100%; }

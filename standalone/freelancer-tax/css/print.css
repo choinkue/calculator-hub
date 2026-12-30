@@ -1,0 +1,18 @@
+@page { size: A4; margin: 16mm; }
+*, *::before, *::after { box-sizing: border-box; border-radius: 0px; }
+body { margin: 0; color: #14181f; background: #fff; line-height: 1.6; font-size: 11pt; word-break: keep-all;
+  font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+.page { max-width: 178mm; margin: 0 auto; padding: 6mm 4mm; break-after: page; }
+.page:last-of-type { break-after: auto; }
+h1 { font-size: 28pt; margin: 40mm 0 4mm; }
+h2 { font-size: 16pt; border-bottom: 2px solid #14181f; padding-bottom: 2mm; }
+.draft { color: #b83d09; font-weight: 700; }
+.note { color: #555f6e; font-size: 9.5pt; }
+table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 10pt; }
+th, td { border: 1px solid #99a0aa; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+th { background: #eef0f3; }
+tr { break-inside: avoid; }
+.check { list-style: none; padding: 0; }
+.check li { position: relative; padding-left: 8mm; margin: 2mm 0; break-inside: avoid; }
+.check li::before { content: ""; position: absolute; left: 0; top: 1.4mm; width: 3.6mm; height: 3.6mm; border: 1px solid #14181f; }
+.memo { height: 30mm; border: 1px solid #99a0aa; }

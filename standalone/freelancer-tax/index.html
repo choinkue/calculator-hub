@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e1116">
+<title>프리랜서·1인 사업자 세금 계산기 | 3.3%·종소세·부가세·건보료</title>
+<meta name="description" content="3.3% 원천징수 실수령액, 종합소득세, 간이·일반과세 부가세, 지역 건강보험료·국민연금까지 숫자만 넣으면 브라우저에서 바로 간이 추정합니다. 회원가입 없음.">
+<link rel="canonical" href="https://choinkue.github.io/calculator-hub/freelancer-tax/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="프리랜서·1인 사업자 세금 계산기 | 3.3%·종소세·부가세·건보료">
+<meta property="og:description" content="3.3% 원천징수 실수령액, 종합소득세, 간이·일반과세 부가세, 지역 건강보험료·국민연금까지 숫자만 넣으면 브라우저에서 바로 간이 추정합니다. 회원가입 없음.">
+<meta property="og:url" content="https://choinkue.github.io/calculator-hub/freelancer-tax/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="css/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://choinkue.github.io/calculator-hub/freelancer-tax/#app","name":"1인 사업자·프리랜서·N잡러 세금 1초 계산기","url":"https://choinkue.github.io/calculator-hub/freelancer-tax/","description":"3.3% 원천징수 실수령액, 종합소득세, 간이·일반과세 부가세, 지역 건강보험료·국민연금까지 숫자만 넣으면 브라우저에서 바로 간이 추정합니다. 회원가입 없음.","inLanguage":"ko-KR","applicationCategory":"FinanceApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}},{"@type":"FAQPage","@id":"https://choinkue.github.io/calculator-hub/freelancer-tax/#faq","mainEntity":[{"@type":"Question","name":"3.3%를 떼면 100만원은 얼마를 받나요?","acceptedAnswer":{"@type":"Answer","text":"소득세 3%(30,000원)와 지방소득세 0.3%(3,000원)를 합한 33,000원을 떼고 967,000원을 받습니다."}},{"@type":"Question","name":"3.3%를 떼였으면 세금 신고가 끝난 건가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 원천징수는 미리 낸 세금입니다. 다음 해 5월 종합소득세 신고에서 정산해 더 내거나 돌려받습니다."}},{"@type":"Question","name":"간이과세자는 부가세를 안 내도 되나요?","acceptedAnswer":{"@type":"Answer","text":"연 공급대가가 4,800만원 미만이면 납부가 면제되지만 신고는 해야 합니다. 그 이상이면 매출에 업종별 부가가치율과 10%를 곱해 계산합니다."}},{"@type":"Question","name":"직장인이 부업을 하면 건강보험료가 더 나오나요?","acceptedAnswer":{"@type":"Answer","text":"월급 외 소득이 연 2,000만원을 넘으면 넘는 금액에 대해 추가 건강보험료가 부과됩니다. 이 계산기는 부업 사업소득만 반영합니다."}},{"@type":"Question","name":"입력한 숫자가 저장되거나 전송되나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 모든 계산은 내 브라우저 안에서만 이뤄지며 저장하거나 서버로 보내지 않습니다."}}]}]}</script>
+</head>
+<body>
+<header>
+  <p class="kicker">간이 추정 · 2026년 귀속 세금 / 2027년 보험요율</p>
+  <h1>1인 사업자·프리랜서·N잡러 세금 1초 계산기</h1>
+  <p class="lead">3.3% 실수령액부터 종합소득세·부가세·건보료까지, 숫자를 넣는 즉시 계산합니다.</p>
+</header>
+<main>
+<noscript><p class="disclaimer">이 계산기는 JavaScript가 필요합니다.</p></noscript>
+<form id="calc" novalidate>
+  <fieldset>
+    <legend>내 유형</legend>
+    <div class="types">
+      <label><input type="radio" name="type" value="freelancer" checked><span>프리랜서<br>3.3%</span></label>
+      <label><input type="radio" name="type" value="simple"><span>간이과세</span></label>
+      <label><input type="radio" name="type" value="general"><span>일반과세</span></label>
+    </div>
+  </fieldset>
+  <div class="field" id="f-payment">
+    <label for="payment" id="payment-label">이번에 받는 1건 지급액(원)</label>
+    <input type="text" id="payment" inputmode="numeric" autocomplete="off" data-money value="1,000,000">
+  </div>
+  <div class="field" id="f-revenue">
+    <label for="revenue" id="revenue-label">연 지급받은 금액(세금 떼기 전)</label>
+    <input type="text" id="revenue" inputmode="numeric" autocomplete="off" data-money value="30,000,000">
+  </div>
+  <div class="field" id="f-expenses">
+    <label for="expenses" id="expenses-label">연 필요경비(원)</label>
+    <input type="text" id="expenses" inputmode="numeric" autocomplete="off" data-money value="10,000,000">
+    <p class="hint">장부·증빙으로 인정받을 수 있는 금액</p>
+  </div>
+  <div class="field" id="f-purchases">
+    <label for="purchases" id="purchases-label">세금계산서 등 매입액</label>
+    <input type="text" id="purchases" inputmode="numeric" autocomplete="off" data-money value="5,000,000">
+    <p class="hint">부가세 계산용. 필요경비에도 해당하면 위 칸에도 넣으세요.</p>
+  </div>
+  <div class="field" id="f-industry">
+    <label for="industry">업종(부가가치율)</label>
+    <select id="industry"></select>
+  </div>
+  <div class="field" id="f-wage">
+    <label for="wage" id="wage-label">직장 연봉 총급여(N잡러만, 선택)</label>
+    <input type="text" id="wage" inputmode="numeric" autocomplete="off" data-money value="">
+    <p class="hint">입력하면 직장가입자로 보고 부업분만 계산합니다.</p>
+  </div>
+  <div class="field" id="f-persons">
+    <label for="persons" id="persons-label">기본공제 인원(본인 포함)</label>
+    <input type="text" id="persons" inputmode="numeric" autocomplete="off" data-money value="1">
+  </div>
+  <div class="field" id="f-deductions">
+    <label for="deductions" id="deductions-label">그 밖의 소득공제 합계(선택)</label>
+    <input type="text" id="deductions" inputmode="numeric" autocomplete="off" data-money value="">
+    <p class="hint">노란우산공제 등 연 공제 예상액</p>
+  </div>
+  <div class="field" id="f-property">
+    <label for="property" id="property-label">재산보험료 부과점수(지역가입자, 선택)</label>
+    <input type="text" id="property" inputmode="numeric" autocomplete="off" data-money value="">
+    <p class="hint">국민건강보험공단에서 조회한 점수. 비우면 소득분만 계산합니다.</p>
+  </div>
+  <button type="reset">처음 값으로</button>
+</form>
+
+<section class="total" aria-live="polite">
+  <p>연간 예상 실수령액</p>
+  <p class="big" id="take-home">-</p>
+  <p id="take-home-note"></p>
+</section>
+<section class="card" id="card-withholding" aria-labelledby="h-withholding">
+  <h2 id="h-withholding">① 3.3% 원천징수 · 1건 실수령액</h2>
+  <p class="big" id="net-payment">-</p>
+  <dl id="r-withholding"></dl>
+</section>
+<section class="card" id="card-income" aria-labelledby="h-income">
+  <h2 id="h-income">② 종합소득세 예상</h2>
+  <dl id="r-income"></dl>
+</section>
+<section class="card" id="card-vat" aria-labelledby="h-vat">
+  <h2 id="h-vat">③ 부가가치세 예상(연)</h2>
+  <dl id="r-vat"></dl>
+</section>
+<section class="card" id="card-insurance" aria-labelledby="h-insurance">
+  <h2 id="h-insurance">④ 건강보험료·국민연금 추정</h2>
+  <dl id="r-insurance"></dl>
+  <p class="note">지역보험료는 보통 지난 소득 자료로 부과되어 실제 고지 시점과 금액이 다를 수 있습니다.</p>
+</section>
+
+<!-- ADSENSE: middle — 승인 후 이 div 안에 광고 단위를 넣고 hidden 을 지웁니다(CSP 메타도 함께 조정). -->
+<div class="ad-slot" data-ad-position="middle" hidden></div>
+
+<aside class="card" id="affiliate" aria-label="제휴 링크" hidden>
+  <p id="affiliate-disclosure"></p>
+  <ul id="affiliate-links"></ul>
+</aside>
+
+<section aria-labelledby="h-assume">
+  <h2 id="h-assume">계산 가정 · 기준연도</h2>
+  <ul>
+    <li>기준 확인일 2026-12-30. 소득세·부가세는 2026년 귀속(2027년 신고), 보험료는 2027년 요율입니다.</li>
+    <li>종합소득세: 6~45% 누진세율, 기본공제 1명당 150만원, 지역가입 국민연금 납부액 공제, 근로소득이 없으면 표준세액공제 7만원. 다른 세액공제·감면·가산세·기장세액공제는 넣지 않았습니다.</li>
+    <li>N잡러: 월급만 있을 때와 부업을 더했을 때의 산출세액 차이로 추정합니다. 연말정산의 세부 공제는 반영하지 않습니다.</li>
+    <li>경비는 직접 입력한 금액을 씁니다. 단순·기준경비율은 적용하지 않습니다.</li>
+    <li>부가세: 프리랜서는 면세 인적용역으로 봅니다. 간이과세는 매입액의 0.5%를 공제하며, 신용카드 발행 세액공제와 의제매입세액은 넣지 않았습니다. 부동산임대·유흥업의 간이 기준(4,800만원)은 따로 확인하세요.</li>
+    <li>지역 건강보험: 소득월액 × 7.19% + 재산점수 × 211.5원, 장기요양은 소득 대비 0.9994%. 하한 20,160원·상한 4,591,740원은 2026년 값입니다.</li>
+    <li>국민연금: 지역가입자 10%, 기준소득월액 41만~659만원(2027년 6월까지). 사업소득이 0이면 납부예외로 보고 0원입니다.</li>
+    <li>연간 원천징수액은 연 합계에 3.3%를 적용한 근삿값입니다.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-faq">
+  <h2 id="h-faq">자주 묻는 질문</h2>
+  <details>
+    <summary>3.3%를 떼면 100만원은 얼마를 받나요?</summary>
+    <p>소득세 3%(30,000원)와 지방소득세 0.3%(3,000원)를 합한 33,000원을 떼고 967,000원을 받습니다.</p>
+  </details>
+  <details>
+    <summary>3.3%를 떼였으면 세금 신고가 끝난 건가요?</summary>
+    <p>아닙니다. 원천징수는 미리 낸 세금입니다. 다음 해 5월 종합소득세 신고에서 정산해 더 내거나 돌려받습니다.</p>
+  </details>
+  <details>
+    <summary>간이과세자는 부가세를 안 내도 되나요?</summary>
+    <p>연 공급대가가 4,800만원 미만이면 납부가 면제되지만 신고는 해야 합니다. 그 이상이면 매출에 업종별 부가가치율과 10%를 곱해 계산합니다.</p>
+  </details>
+  <details>
+    <summary>직장인이 부업을 하면 건강보험료가 더 나오나요?</summary>
+    <p>월급 외 소득이 연 2,000만원을 넘으면 넘는 금액에 대해 추가 건강보험료가 부과됩니다. 이 계산기는 부업 사업소득만 반영합니다.</p>
+  </details>
+  <details>
+    <summary>입력한 숫자가 저장되거나 전송되나요?</summary>
+    <p>아닙니다. 모든 계산은 내 브라우저 안에서만 이뤄지며 저장하거나 서버로 보내지 않습니다.</p>
+  </details>
+</section>
+
+<!-- ADSENSE: bottom -->
+<div class="ad-slot" data-ad-position="bottom" hidden></div>
+</main>
+<footer>
+  <p class="disclaimer"><strong>간이 추정, 세무사 확인.</strong> 이 결과는 참고용이며 세무 자문이 아닙니다. 실제 세액과 보험료는 개인 상황과 법령 개정에 따라 다릅니다. 신고 전에 국세청 홈택스, 국민건강보험공단, 국민연금공단, 세무사에게 확인하세요.</p>
+</footer>
+<script src="js/core.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

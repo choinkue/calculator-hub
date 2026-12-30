@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 직장인 정부지원금·절세 자동 진단</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="mast">
+  <p class="label">2026년 기준 · 2027 정책은 확정 후 갱신</p>
+  <h1>2027 직장인<br>정부지원금·절세<br>자동 진단</h1>
+  <p class="lead">8개 질문에 답하면 챙길 항목과 순서, 예상 금액, 신청 시기와 준비물을 정리합니다. 입력값은 이 브라우저 밖으로 나가지 않고 저장되지 않습니다.</p>
+  <p class="nav no-print"><a href="checklist/print.html">인쇄용 체크리스트</a></p>
+</header>
+<main>
+  <noscript><p class="notice">자바스크립트를 켜야 진단할 수 있습니다.</p></noscript>
+  <form id="form">
+    <div class="actions no-print">
+      <p id="progress" aria-live="polite"></p>
+      <button type="submit" id="submit" disabled>진단 결과 보기</button>
+      <button type="reset" class="ghost">처음부터</button>
+    </div>
+  </form>
+  <section id="result" hidden>
+    <h2>진단 결과</h2>
+    <div class="sum">
+      <p id="counts"></p>
+      <p class="sum-title">'해당 가능' 항목 단순 합산(참고치)</p>
+      <p id="total" class="total"></p>
+      <p class="hint">받는 시점과 성격이 다른 금액을 더한 값입니다. 세액공제는 낸 세금 한도에서만 돌려받고, 연금계좌는 추가 납입을 전제로 한 금액이 포함됩니다.</p>
+    </div>
+    <div id="cards" class="cards"></div>
+    <details>
+      <summary>해당 없음 항목 보기</summary>
+      <div id="cards-no" class="cards"></div>
+    </details>
+    <button type="button" id="print" class="no-print">결과 인쇄·PDF 저장</button>
+  </section>
+</main>
+<footer>
+  <p class="notice">간이 안내입니다. 최종 자격과 금액은 국세청·고용센터·지자체 등 담당 기관에서 확인하세요. 세무 자문이 아닙니다.</p>
+  <p class="label">2026년 기준 · 2027 정책은 확정 후 갱신</p>
+</footer>
+<script src="js/logic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
