@@ -402,3 +402,6 @@ html[data-read="xl"] .readmode { flex-basis: 100%; margin-left: 0; }
   html { scroll-behavior: auto; }
   .card { transition: none; }
 }
+
+/* 직각 모서리 계산기(data/calculators.json 의 square) — 패널·카드·독립 페이지 */
+[data-square], [data-square] * { border-radius: 0 !important; }

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>기초연금 탈락선 판정기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
+</head>
+<body class="tool easy square">
+<main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">우리 집은 기초연금 탈락선을 넘을까요?</h2>
+    <p class="calc-q">소득인정액을 넣으면 선정기준액까지 얼마 남았는지, 얼마나 넘었는지 알려 드려요. <strong>2026년 기준(현행)</strong></p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="cut-single">혼자 · 소득인정액 200만 원</button></li>
+    <li><button type="button" class="example-chip" data-example="cut-couple">부부 · 소득인정액 420만 원</button></li>
+  </ul>
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+      <div class="field">
+        <span class="lbl" id="household-lbl">가구 형태</span>
+        <div class="seg" role="radiogroup" aria-labelledby="household-lbl"><label><input type="radio" name="household" value="single" checked><span>단독가구</span></label><label><input type="radio" name="household" value="couple"><span>부부가구</span></label></div>
+      </div>
+      <div class="field">
+        <label for="income">월 소득인정액 추정 (만원)</label>
+        <input id="income" type="number" inputmode="decimal" min="0" step="any" value="200">
+        <small>복지로 기초연금 모의계산에서 확인한 값을 넣으면 정확해요.</small>
+      </div>
+      <label class="chk"><input id="occupational" type="checkbox"> 본인이나 배우자가 공무원·사학·군인·별정우체국 연금을 받아요</label>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
+  </form>
+  <section id="result" aria-live="polite">
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-main-lbl">간이 판정</dt><dd id="o-main">-</dd></div></dl>
+      <p class="result-line" id="line"></p>
+      <button type="button" class="btn copy" id="copy-btn">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp-prev" hidden></div>
+    <dl class="tiles">
+      <div class="tile"><dt>선정기준액</dt><dd id="o-threshold">-</dd></div>
+      <div class="tile"><dt>내 소득인정액</dt><dd id="o-income">-</dd></div>
+      <div class="tile"><dt>차이</dt><dd id="o-margin">-</dd></div>
+    </dl>
+  </section>
+  <p class="note">만 65세 이상, 국내 거주 등 다른 요건은 따로 확인하세요. 선정기준액은 2026년 값이며 2027년 값은 고시되면 달라져요. 직역연금 제외에는 예외가 있어요. 입력값은 서버로 보내지 않고 이 브라우저에만 저장합니다.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>
