@@ -1,6 +1,6 @@
 # 계산기 허브 (calculator-hub)
 
-**4060 눈높이 투자·세금·노후자금 실수령액 계산기 8종**을 한곳에 모은 정적 웹앱입니다.
+**4060 눈높이 투자·세금·노후자금 실수령액 계산기 13종**을 한곳에 모은 정적 웹앱입니다.
 복잡한 세금과 이자를 숫자만 넣으면 바로 계산하고, 회원가입·입력값 저장 없이 무료로 씁니다.
 빌드 도구 없이 Node 스크립트 하나로 `dist/`를 만들고 GitHub Pages로 배포합니다.
 광고·제휴 슬롯은 **기본으로 꺼져 있어** 화면에 아무것도 나오지 않고([설정 방법](#광고제휴-켜기-기본값-꺼짐)), 현재 CTA는 「행정머니」 티스토리 블로그의 관련 글 링크뿐입니다.
@@ -15,12 +15,19 @@
 | 6 | 대출 이자·월 상환액 계산기 | 월급·연금·대출 | `#loan` | 자체 위젯 `assets/tools/loan/` |
 | 7 | 기초연금 예상 수령액 간편 확인기 | 월급·연금·대출 | `#basic-pension` | 자체 위젯 `assets/tools/basic-pension/` |
 | 8 | 전세대출 보증비율 70% 한도 간편 계산기 | 월급·연금·대출 | `#jeonse-loan` | 자체 위젯 `assets/tools/jeonse-loan/` |
+| 9 | 2026 귀속 연말정산 환급 계산기 | 세금·절세 | `#year-end-tax` | 자체 |
+| 10 | IRP 중도인출 세금 계산기 | 세금·절세 | `#irp-withdraw` | 자체 |
+| 11 | 퇴직금 계산기 | 월급·연금·대출 | `#severance-pay` | 자체 |
+| 12 | 실업급여 모의계산 | 월급·연금·대출 | `#unemployment-benefit` | 자체 |
+| 13 | 건보 임의계속가입 계산기 | 월급·연금·대출 | `#nhis-continued` | 자체 |
+
+신규 5종(9~13)은 2026년 기준값을 `assets/tools/lib/<id>.js` 의 `RULES_2026` 에 둡니다. 해가 바뀌면 여기와 `data/calculators.json` 의 문구를 함께 고치세요.
 
 > 2026-12-20 개편: 내과·건강(3종)과 문서·이미지 도구(2종)는 허브에서 완전히 분리했습니다.
 > 기존 `/health-checkup/` `/medical-cost/` `/hira-price/` `/text-counter/` `/image-tools/` 경로는 깨지지 않도록
 > 안내 페이지만 남기고(noindex, 사이트맵·llms 제외) 홈·내비·메타·GEO 어디에도 노출하지 않습니다.
 
-### 자체 위젯 5종 (자체 완결형)
+### 자체 위젯 10종 (자체 완결형)
 
 별도 위젯 저장소 없이 이 저장소의 정적 자산으로 동작합니다(외부 CDN·서버 업로드 없음, 입력은 브라우저 안에서만 처리).
 
@@ -77,7 +84,7 @@ npm run og                           # OG 이미지(assets/og.png) 재생성
 
 ## 구조
 
-- `data/calculators.json` — 계산기 8종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
+- `data/calculators.json` — 계산기 13종의 **단일 데이터 소스**(요약·추천 대상·쉬운 설명·공식·질문 예시·FAQ·블로그 CTA·위젯 URL/상태). 사이트·llms.txt·JSON-LD가 전부 여기서 생성됩니다.
 - `data/site.json` — 사이트 주소, 정체성 문구(제목·부제·3단계·신뢰 배지), 법령 기준일, 금융 면책.
 - `scripts/build.mjs` — 정적 HTML(허브 + 계산기별 독립 페이지 + 내려간 경로 안내 + 404), robots.txt, llms.txt, llms-full.txt, sitemap.xml 생성.
 - `data/monetization.json`, `scripts/monetization.mjs` — 광고·제휴 플래그와 슬롯 컴포넌트.
@@ -182,7 +189,7 @@ GA4에는 유입 귀속(`first_*`·`last_*`·`visit_count`)이 함께 갑니다.
 
 - `robots.txt` — 모든 검색·AI 크롤러 허용 + Sitemap 지시자
 - `llms.txt` / `llms-full.txt` — 계산기별 요약·추천 대상·URL·공식·질문 예시·블로그 출처 / FAQ 전문
-- `sitemap.xml` — 허브 + 계산기 8종 페이지(내려간 경로·noindex 페이지는 제외)
+- `sitemap.xml` — 허브 + 계산기 13종 페이지(내려간 경로·noindex 페이지는 제외)
 - JSON-LD — 허브: WebSite·WebApplication·ItemList·FAQPage(4문항) / 계산기별: WebApplication·FAQPage·BreadcrumbList (FAQPage는 화면에 보이는 FAQ와 1:1 일치)
 - 모든 FAQ·공식·CTA는 **JS 없이도 읽히는 정적 HTML**입니다. 해시(`#gold-tax`)는 색인되지 않으므로 계산기별 독립 페이지(`/gold-tax/`)가 검색·AI용 진입점이고, 카드 링크의 `href`도 이 페이지를 가리킵니다(JS가 있으면 해시 라우팅으로 부드럽게 전환).
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 8종
+ * 계산기 허브 정적 빌드 — 4060 눈높이 「투자·세금·노후자금 실수령액 계산기」 13종
  *  data/*.json  →  dist/ (index.html, <id>/index.html, 안내 페이지, robots.txt, llms.txt, llms-full.txt, sitemap.xml, 404.html)
  *
  * - AI 크롤러는 JS를 실행하지 않는 경우가 많아, FAQ·공식·블로그 링크를 전부 정적 HTML로 렌더링합니다.
@@ -17,6 +17,11 @@ import { compareAll } from '../assets/tools/lib/loan.js';
 import { basicPension } from '../assets/tools/lib/basic-pension.js';
 import { jeonseLoan, manwon } from '../assets/tools/lib/jeonse.js';
 import { giftTax } from '../assets/tools/lib/gift-tax.js';
+import { yearEndTax } from '../assets/tools/lib/year-end-tax.js';
+import { severancePay } from '../assets/tools/lib/severance-pay.js';
+import { unemploymentBenefit } from '../assets/tools/lib/unemployment-benefit.js';
+import { continuedPremium } from '../assets/tools/lib/nhis-continued.js';
+import { irpWithdraw } from '../assets/tools/lib/irp-withdraw.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // OUT_DIR·MONETIZATION_CONFIG 는 테스트용 재정의. --no-monetization 은 설정과 무관하게 광고·제휴를 끈 빌드(npm test 기준).
@@ -48,6 +53,8 @@ const jsonLd = (obj) =>
 
 const byId = Object.fromEntries(calcs.map((c) => [c.id, c]));
 const catLabel = Object.fromEntries(site.categories.map((c) => [c.id, c.label]));
+// 직각(sharp) 계산기: data/calculators.json 의 sharp
+const sharpCls = (c) => (c?.sharp ? ' sharp' : '');
 const isLive = (c) => c.widget.status === 'live';
 const pageUrl = (c) => `${SITE_URL}${c.id}/`;
 const blogOf = (c) => site.blogs[c.blog];
@@ -83,6 +90,16 @@ const ICONS = {
   bank: '<path d="M4 7h24v21H4zM4 13h24M10 3v7M22 3v7"/><circle cx="12" cy="18.500" r="2"/><circle cx="20" cy="23.500" r="2"/><path d="M21 17l-10 8"/>',
   // 기초연금: 지팡이를 든 어르신과 동전
   pension: '<circle cx="12" cy="7" r="4"/><path d="M5 29v-9c0-4 3-6.500 7-6.500s6 2.500 6.500 5.500l4 3M22 29v-7c0-2 3-2 3 0M9 29v-7h6v7"/><circle cx="25" cy="9" r="4"/><path d="M25 7v4"/>',
+  // 연말정산: 영수증
+  receipt: '<path d="M8 3h16v26l-4-2-4 2-4-2-4 2z"/><path d="M12 10h8M12 15h8M12 20h5"/>',
+  // IRP: 동전 더미
+  coins: '<ellipse cx="13" cy="9" rx="8" ry="4"/><path d="M5 9v12c0 2 4 4 8 4s8-2 8-4V9M5 15c0 2 4 4 8 4s8-2 8-4M24 16l4 4-4 4M28 20h-6"/>',
+  // 퇴직금: 서류 가방
+  briefcase: '<path d="M4 10h24v17H4zM11 10V6h10v4M4 17h24M14 17v3h4v-3"/>',
+  // 실업급여: 우산
+  umbrella: '<path d="M3 16C4 8 9 4 16 4s12 4 13 12zM16 16v9c0 4-6 4-6 0"/>',
+  // 건강보험: 건강 카드
+  health: '<path d="M4 7h24v19H4z"/><path d="M16 11v11M10.500 16.500h11"/>',
   // 전세: 집과 열쇠
   home: '<path d="M3 15L15 4l12 11"/><path d="M6 13v15h10"/><path d="M11 28v-7h5"/><circle cx="23" cy="20" r="3.500"/><path d="M23 23.500V30M23 27h3"/>'
 };
@@ -103,7 +120,17 @@ const PREVIEWS = (() => {
   const pen = basicPension({ household: 'single', income: 1000000, tier: 'unknown' });
   const jeonse = jeonseLoan({ deposit: 3e8, region: 'capital' });
   const gift = giftTax({ relation: 'adult-child', amount: 5e7, giftDate: site.asOf });
+  const year = yearEndTax({ salary: 4e7, family: 1, kids: 0, kids9: 0, credit: 1.5e7, debit: 0, saving: 6e6, irp: 0, rent: 0, rentOk: true, prepaid: null });
+  const sev = severancePay({ start: '2021-01-01', end: '2025-12-31', m1: 3e6, m2: 3e6, m3: 3e6, bonus: 0, leave: 0, ordinary: 0, weekly15: true });
+  const ub = unemploymentBenefit({ monthly: 3e6, hours: 8, age: 45, period: 'y5', disabled: false });
+  const nhis = continuedPremium({ premium: 150000, wage: 0, months: 36, regional: 0 });
+  const irp = irpWithdraw({ amount: 1e7, reason: 'house', age: 45, untaxed: 0, retire: 0, retireTax: 0 });
   return {
+    'year-end-tax': { time: '약 1분', value: `총급여 4,000만원 → ${year.refund >= 0 ? '환급' : '납부'} ${won(Math.abs(year.refund))}`, cond: '1인·카드 1,500만·연금저축 600만(2026년 귀속)' },
+    'irp-withdraw': { time: '약 30초', value: `1,000만원 인출 → 세금 ${won(irp.tax)}`, cond: '주택 구입 사유·전액 세액공제분' },
+    'severance-pay': { time: '약 30초', value: `월 300만원 5년 → ${won(sev.pay)}`, cond: '상여·연차수당 없음' },
+    'unemployment-benefit': { time: '약 30초', value: `월 300만원 → 총 ${won(ub.total)}`, cond: `45세·6년 가입·${ub.days}일(2026년)` },
+    'nhis-continued': { time: '약 20초', value: `건보료 15만원 → 월 ${won(nhis.monthly)}`, cond: '장기요양 포함(2026년)' },
     'tax-saver': { time: '약 1분', value: '최대 148.5만원', cond: '900만원 납입·총급여 5,500만원 이하의 세액공제' },
     'us-stock-tax': { time: '약 1분', value: '250만원 공제 후 22%', cond: '해외주식 양도차익에서 손실·경비를 뺀 금액' },
     'gold-tax': { time: '약 1분', value: '비과세 vs 15.4%', cond: 'KRX 금현물 매매차익 vs 금 ETF(일반 계좌)' },
@@ -156,6 +183,7 @@ ${c.questions.map((q) => `    <li>${esc(q)}</li>`).join('\n')}
 }
 
 function renderCta(c) {
+  if (!c.cta) return '';
   const blog = blogOf(c);
   return `<section class="block cta" aria-labelledby="cta-${c.id}" data-blog="${c.blog}">
   <p class="eyebrow">${esc(c.cta.eyebrow)} · ${esc(blog.name)}</p>
@@ -207,7 +235,7 @@ ${c.related
 
 /* 결과 바로 아래 · 허브 카드 아래의 ‘다음 계산’ 2개 (data/calculators.json 의 next) */
 function renderNext(c, mode, cls) {
-  return `<nav class="${cls}" aria-label="${esc(c.title)} 다음에 확인할 계산">
+  return `<nav class="${cls}${sharpCls(c)}" aria-label="${esc(c.title)} 다음에 확인할 계산">
   <p class="next-title">이어서 확인해 보세요</p>
   <ul>
 ${c.next.map((n) => `    <li><a class="btn btn-outline next-link" ${calcLink(n.id, mode)}>${esc(n.label)}</a></li>`).join('\n')}
@@ -236,7 +264,7 @@ function renderViewer(c, mode) {
 function renderPanel(c, mode) {
   const H = mode === 'page' ? 'h1' : 'h2';
   const blog = blogOf(c);
-  return `<article class="panel${mode === 'page' ? ' is-page' : ''}" id="panel-${c.id}" data-calc="${c.id}" data-category="${c.category}" data-widget="${esc(widgetSrc(c, mode))}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
+  return `<article class="panel${mode === 'page' ? ' is-page' : ''}${sharpCls(c)}" id="panel-${c.id}" data-calc="${c.id}" data-category="${c.category}" data-widget="${esc(widgetSrc(c, mode))}" data-status="${c.widget.status}" data-title="${esc(c.title)}"${mode === 'hub' ? ' hidden' : ''}>
   <header class="panel-head">
     <p class="crumb"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span> <span class="by">${esc(blog.name)}</span></p>
     <div class="title-row card-${c.category}"><span class="card-ico">${icon(c.icon)}</span><${H} class="panel-title" tabindex="-1">${esc(c.title)}</${H}></div>
@@ -386,7 +414,7 @@ const HUB_FAQ = [
 /* ---------- 공통 <head> ---------- */
 
 // OG 이미지(assets/og.png)의 문구와 같은 설명 — 이미지 대체 텍스트.
-const OG_ALT = '행정머니 계산기 허브 — 연봉·세금·연금·대출·증여세 간편 계산기 8종';
+const OG_ALT = '행정머니 계산기 허브 — 연봉·세금·연금·대출·증여세 간편 계산기 13종';
 // 검색 콘솔 소유확인 메타 — data/site.json 의 verification 에 값을 넣은 경우에만 출력.
 const VERIFY = { google: 'google-site-verification', naver: 'naver-site-verification' };
 const verificationMeta = () =>
@@ -453,7 +481,7 @@ function renderHub() {
     `<span class="card-foot"><span class="card-time">${svg(UI_ICONS.clock)}${esc(time)}</span><span class="card-go">${go} ${svg(UI_ICONS.arrow)}</span></span>`;
 
   const card = (c) => `      <li data-cat="${c.category}">
-        <a class="card card-${c.category}" href="${c.id}/" data-route="#${c.id}" data-card="${c.id}">
+        <a class="card card-${c.category}${sharpCls(c)}" href="${c.id}/" data-route="#${c.id}" data-card="${c.id}">
           <span class="card-top"><span class="card-ico">${icon(c.icon)}</span><span class="card-head"><span class="tag tag-${c.category}">${esc(catLabel[c.category])}</span><strong class="card-title">${esc(c.title)}</strong></span></span>
           ${forWho(c.forWho)}
           ${example(PREVIEWS[c.id].value, PREVIEWS[c.id].cond)}
@@ -691,7 +719,7 @@ function renderPage(c) {
     client: true,
     robots: live ? 'index,follow,max-image-preview:large' : 'noindex,follow'
   })}
-<body data-mode="page" data-calc="${c.id}">
+<body data-mode="page" data-calc="${c.id}"${c.sharp ? ' class="sharp"' : ''}>
 <a class="skip" href="#main">본문 바로가기</a>
 ${renderHeader('page')}
 <main id="main" class="wrap">
@@ -798,8 +826,10 @@ function renderLlms() {
       out.push('- 질문 예시:');
       for (const q of c.questions) out.push(`  - ${q}`);
       out.push(`- 허브에서 열기: ${SITE_URL}#${c.id}`);
-      out.push(`- 블로그 출처: [${c.cta.title}](${c.cta.url}) — ${blogOf(c).name}`);
-      for (const m of c.cta.more) out.push(`  - [${m.label}](${m.url})`);
+      if (c.cta) {
+        out.push(`- 블로그 출처: [${c.cta.title}](${c.cta.url}) — ${blogOf(c).name}`);
+        for (const m of c.cta.more) out.push(`  - [${m.label}](${m.url})`);
+      }
       out.push('');
     }
   }
@@ -829,10 +859,13 @@ function renderLlmsFull() {
     for (const q of c.questions) out.push(`- ${q}`);
     out.push('', '### 자주 묻는 질문', '');
     for (const f of c.faq) out.push(`**Q. ${f.q}**`, `A. ${f.a}`, '');
-    out.push('### 관련 블로그 글', '');
-    out.push(`- [${c.cta.title}](${c.cta.url})`);
-    for (const m of c.cta.more) out.push(`- [${m.label}](${m.url})`);
-    out.push('', '### 고지', '', site.disclaimers[disclaimerKind(c)], '');
+    if (c.cta) {
+      out.push('### 관련 블로그 글', '');
+      out.push(`- [${c.cta.title}](${c.cta.url})`);
+      for (const m of c.cta.more) out.push(`- [${m.label}](${m.url})`);
+      out.push('');
+    }
+    out.push('### 고지', '', site.disclaimers[disclaimerKind(c)], '');
   }
   return out.join('\n');
 }

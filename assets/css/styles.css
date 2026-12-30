@@ -414,3 +414,6 @@ html[data-read="xl"] .readmode { flex-basis: 100%; margin-left: 0; }
   html { scroll-behavior: auto; }
   .card { transition: none; }
 }
+
+/* 직각 화면(신규 계산기 5종의 페이지·패널·카드) */
+.sharp, .sharp *, .sharp *::before, .sharp *::after { border-radius: 0 !important; }

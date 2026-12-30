@@ -41,7 +41,7 @@ for (const c of calcs) {
 if (!args.has('--widgets-only')) {
   console.log('\n[블로그 링크]');
   const urls = new Map();
-  for (const c of calcs) for (const u of [c.cta.url, ...c.cta.more.map((m) => m.url)]) urls.set(u, c.id);
+  for (const c of calcs) for (const u of c.cta ? [c.cta.url, ...c.cta.more.map((m) => m.url)] : []) urls.set(u, c.id);
   for (const b of Object.values(site.blogs)) urls.set(b.url, 'home');
   for (const [u, id] of urls) {
     const r = await status(u);

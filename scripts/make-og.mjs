@@ -33,7 +33,7 @@ h1{font-size:126px;line-height:1;font-weight:800;letter-spacing:-.045em;color:#0
 </div>
 <main>
 <h1>계산기 허브</h1>
-<div class="sub">연봉·세금·연금·대출·증여세<br>간편 계산기 <b>8종</b></div>
+<div class="sub">연봉·세금·연금·대출·증여세<br>간편 계산기 <b>13종</b></div>
 <div class="rule"></div>
 <div class="foot"><span class="lab">대표 계산기</span><span class="list">퇴직 건보료<i>·</i>증여세<i>·</i>기초연금</span></div>
 </main>`;

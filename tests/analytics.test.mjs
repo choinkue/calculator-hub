@@ -142,7 +142,7 @@ test('명령줄 실행: 지정한 설정 파일만 바꿈', () => {
   run('off');
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), OFF);
 });
-test('기본(꺼짐): 허브+8종에 analytics.js·CSP, 분석 도메인 없음·connect-src none', () => {
+test('기본(꺼짐): 허브+13종에 analytics.js·CSP, 분석 도메인 없음·connect-src none', () => {
   const read = build(OFF);
   for (const p of PAGES) {
     const html = read(p);

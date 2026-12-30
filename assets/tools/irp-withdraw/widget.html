@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>IRP 중도인출 세금 계산기 (위젯)</title>
+<link rel="stylesheet" href="../tool.css">
+<script src="../../js/readmode.js"></script>
+</head>
+<body class="tool sharp">
+<main class="tw" id="app">
+  <p class="restored" id="restored" hidden>지난번 입력값을 불러왔어요. 처음부터 다시 보려면 ‘새로 입력’을 눌러 주세요.</p>
+  <div class="calc-top">
+    <h2 class="calc-title">IRP에서 돈을 빼면 세금이 얼마일까?</h2>
+    <p class="calc-q">인출 금액과 사유를 넣으면 세금과 실수령액을 보여 드려요. <b>2026년 기준(현행)</b></p>
+  </div>
+  <ul class="example-chips" aria-label="생활 예시로 채우기">
+    <li><button type="button" class="example-chip" data-example="house">집 사려고 3,000만</button></li>
+    <li><button type="button" class="example-chip" data-example="medical">요양비 1,000만</button></li>
+    <li><button type="button" class="example-chip" data-example="retire">퇴직금 1억 중 5,000만</button></li>
+  </ul>
+
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">1</span> 숫자를 넣어 주세요</h2>
+  <form class="box" id="form" novalidate autocomplete="off">
+    <div class="grid2">
+        <div class="field">
+          <label for="amount">인출 금액 (만원)</label>
+          <input id="amount" type="number" inputmode="numeric" min="0" step="10" value="1000">
+        </div>
+        <div class="field">
+          <label for="reason">인출 사유</label>
+          <select id="reason">
+            <option value="house" selected>무주택자 주택 구입</option>
+            <option value="deposit">무주택자 전세·임차보증금</option>
+            <option value="medical">6개월 이상 요양</option>
+            <option value="bankrupt">파산선고·개인회생</option>
+            <option value="disaster">천재지변·재난</option>
+            <option value="other">그 밖의 사유(전부 해지)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="age">만 나이 (세)</label>
+          <input id="age" type="number" inputmode="numeric" min="15" step="1" value="45">
+        </div>
+        <div class="field">
+          <label for="untaxed">세액공제 안 받은 납입액 (만원)</label>
+          <input id="untaxed" type="number" inputmode="numeric" min="0" step="10" value="0">
+          <small>모르면 0 (세금이 크게 잡혀요).</small>
+        </div>
+        <div class="field">
+          <label for="retire">IRP 안의 퇴직금 (만원)</label>
+          <input id="retire" type="number" inputmode="numeric" min="0" step="10" value="0">
+        </div>
+        <div class="field">
+          <label for="retireTax">퇴직금에 붙은 이연퇴직소득세 (만원)</label>
+          <input id="retireTax" type="number" inputmode="decimal" min="0" step="0.1" value="0">
+          <small>퇴직소득 원천징수영수증의 이연 세액(지방세 포함).</small>
+        </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="result-actions">
+      <button type="button" class="btn ghost" id="reset">새로 입력</button>
+    </div>
+  </form>
+
+  <h2 class="step-title"><span class="step-badge" aria-hidden="true">2</span> 결과를 확인하세요</h2>
+  <div id="res" aria-live="polite">
+    <div class="result-hero">
+      <dl class="stats"><div class="stat hero"><dt id="o-label">예상 실수령액</dt><dd id="o-main">0원</dd></div></dl>
+      <p class="result-line" id="o-line"></p>
+      <button type="button" class="btn copy" id="copy">결과 요약 복사 (가족·지인에게 공유)</button>
+      <p class="copy-msg" id="copy-msg" role="status"></p>
+    </div>
+    <div class="compare" id="cmp" hidden></div>
+    <dl class="tiles">
+      <div class="tile"><dt>예상 세금</dt><dd id="o-tax">-</dd></div>
+      <div class="tile"><dt>실효세율</dt><dd id="o-rate">-</dd></div>
+      <div class="tile"><dt>적용 과세</dt><dd id="o-kind">-</dd></div>
+    </dl>
+    <h3 class="sec-title">계산 내역</h3>
+    <div class="tablewrap">
+      <table id="t-rows">
+        <thead><tr><th scope="col">항목</th><th scope="col">금액·값</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note info">계산 가정: ① 세액공제 안 받은 돈 → ② 퇴직금 → ③ 세액공제 받은 돈·운용수익 순서로 빠지고, 나머지는 모두 ③이에요. 주택 구입·전세는 인출은 되지만 세법상 저율 사유가 아니라 기타소득세 16.5%예요. 요양은 3개월 이상 요양 증빙 시 저율이고, 의료비·간병비·휴직 생활비와 200만원을 합한 한도를 넘는 부분은 달라질 수 있어요. 사유 확인일부터 6개월 안에 서류를 내야 해요. 인출 가능 여부는 금융회사에 먼저 확인하세요.</p>
+  <p class="note">모든 계산은 이 브라우저 안에서만 이루어지며 입력값은 서버로 전송되지 않아요. 결과는 참고용 추정치예요.</p>
+</main>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>
